@@ -1,54 +1,33 @@
-# Hyprland Desktop Environment Configuration
+# Yozora
 
-## Overview
+Yozora is a Hyprland desktop configuration for Arch Linux and CachyOS. It includes a Quickshell desktop shell and managed Hyprland, lock-screen, wallpaper, terminal, and theme configuration. It is not a promise of roadmap features.
 
-This repository provides a ready-to-use configuration for the Hyprland window manager, including an installation script and configuration files for applications like Kitty, Waybar, Flameshot, Hyprlock, Hyprpaper, Rofi, and more. It is designed to give a functional and customizable desktop environment with minimal setup.
+## Install or update
 
-![Screenshot](screenshots/image.png)
+Use an up-to-date Arch/CachyOS system with Git, Python 3, bubblewrap (`bwrap`), and a Lua-capable Hyprland; Hyprland 0.57.2 is the tested version. From a terminal:
 
-## Features
-
-* Installation script to set up Hyprland and related applications.
-* Pre-configured settings for Waybar, Kitty, Flameshot, Rofi, Hyprlock, Hyprpaper, SwayNC, and FastFetch.
-* System-wide font and GTK theme installation.
-* Customizable workflow with keyboard shortcuts, autostart, and floating windows.
-
-## Installation
-
-1. Ensure you have a CachyOS installation with hyprland.
-2. Clone the repository:
-
-   ```bash
-   git clone <repository-url>
-   ```
-3. Run the installation script:
-
-   ```bash
-   cd <repository-folder>
-   ./install.sh
-   ```
-4. Restart your session or open a new terminal to start using the setup.
-
-## Project Structure
-
+```sh
+git clone https://github.com/totoluto/hyprland-dotfiles.git
+cd hyprland-dotfiles
+./install.sh --packages
+./install.sh --dry-run
+./install.sh
 ```
-.
-├── install.sh
-├── kitty
-│   └── kitty.conf
-├── flameshot
-│   └── flameshot.ini
-├── waybar
-│   └── config.jsonc
-├── swaync
-│   └── config.json
-├── fastfetch
-│   └── config.jsonc
-├── hypr
-│   ├── hyprlock.conf
-│   ├── hyprpaper.conf
-│   └── hyprland.conf
-├── rofi
-│   └── launcher.rasi
-└── README.md
-```
+
+The default installs configuration only: it does not install packages, enable services, reload Hyprland, or remove existing configuration. Review the dry-run paths and resolve any reported conflict before proceeding. The installer stages and validates a versioned release, preserves managed-file backups, and stops rather than overwriting detected local changes. Put reviewed local files under `~/.config/yozora/overrides/config/` or `~/.config/yozora/overrides/data/`, then run `./install.sh --update`. Quickshell plugins can also be preserved in the config overrides tree.
+
+`./install.sh --packages` and `./install.sh --services` are separate, explicit opt-ins. They inspect before proposing package installation or service enablement and ask for confirmation. `./install.sh --doctor` reports dependency checks and, from a logged-in Hyprland session, checks session roles. Its Super+D launcher check is explicitly UNVERIFIED when Lua hides the bound command; press Super+D yourself to confirm it opens the launcher. A successful install is not proof that the desktop works: after login, run the doctor and manually verify authentication prompts, notifications and actions, wallpaper on each display, launcher shortcut and app launch, terminal, file manager, clipboard copy/paste, audio, file chooser, and screen sharing. Check the display and font rendering too.
+
+## Existing Hyprland configurations
+
+The shipped baseline is Lua (`hypr/hyprland.lua`); it selects the Swiss German keyboard layout (`ch`, `de_nodeadkeys`). Check that keyboard change before logging in, especially if you rely on a different layout.
+
+For a clean setup, the installer manages `~/.config/hypr/hyprland.lua`. For an existing Lua config, `./install.sh --keep-lua --dry-run` previews keeping that file and installing the separate `~/.config/hypr/yozora/baseline.lua`. After install, review the baseline for overlapping settings and startup commands; only then manually add `require("yozora.baseline")` to your personal Lua config if appropriate. The baseline is not merged into your config automatically.
+
+If you have a legacy `hyprland.conf`, mixed Lua and `.conf` configuration, a symlinked config, or a custom launch path, inspect and back up your setup yourself first. Do not delete or replace either config to make installation pass. The installer refuses an existing legacy `.conf` and custom launch paths; for mixed configurations, manually decide which settings to adopt into Lua and resolve the conflict before installing. Keep original files and symlink targets intact until you have logged in and verified the result.
+
+## Update and recovery
+
+Fetch/review the repository changes, then preview and apply with `./install.sh --dry-run` and `./install.sh --update`. Releases use migration version 1; the installer checks compatibility with its recorded version and XDG paths. Keep the printed release/backup path. If a managed update needs reverting, run `./install.sh --rollback`; this restores managed files only, not packages, services, or manual edits. If deployment is interrupted, the installer requires `./install.sh --rollback` before another operation: it restores the interrupted transaction when the prior release is still active, or finishes bookkeeping without changing files if the new release was already published. If active state matches neither side, it stops and points to the recorded state for inspection. Never remove backups or personal configs as a recovery shortcut.
+
+For the retired migration command, see [migration notes](migration/README.md).
