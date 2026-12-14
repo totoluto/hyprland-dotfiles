@@ -12,11 +12,9 @@ Item {
     signal confirmRequested()
     signal cancelRequested()
 
-    implicitHeight: Metrics.hubFooterHeight
-
-    RowLayout {
-        anchors.centerIn: parent
-        spacing: 12
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 4
         visible: root.pendingAction.length === 0
 
         HubActionButton {
@@ -48,12 +46,13 @@ Item {
 
     }
 
-    RowLayout {
+    ColumnLayout {
         anchors.centerIn: parent
-        spacing: 18
+        spacing: 12
         visible: root.pendingAction.length > 0
 
         TokyoText {
+            Layout.fillWidth: true
             text: {
                 switch (root.pendingAction) {
                 case "restart":

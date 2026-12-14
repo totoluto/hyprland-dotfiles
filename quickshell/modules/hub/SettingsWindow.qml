@@ -16,6 +16,8 @@ Window {
     readonly property var categories: ["Appearance", "Clock & media", "Notifications"]
     readonly property var headings: ["外観", "時計と音楽", "通知"]
     readonly property var options: [
+        {group: 0, key: "transparency", title: "Widget transparency", note: "0% is solid. Text stays opaque.", min: 0, max: 100, unit: "%"},
+        {group: 0, key: "blurStrength", title: "Blur strength", note: "Global · affects all Hyprland blur.", min: 1, max: 10, unit: ""},
         {group: 0, key: "reducedMotion", title: "Reduce motion", note: "Skip widget and workspace transitions."},
         {group: 0, key: "opaque", title: "Opaque widgets", note: "Use solid surfaces instead of background blur."},
         {group: 1, key: "seconds", title: "Show seconds", note: "Include seconds in the center clock."},
@@ -91,7 +93,7 @@ Window {
             TokyoText { text: root.query ? "Search results" : root.categories[root.section]; font.pixelSize: 17 }
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 182
+                Layout.preferredHeight: 144
                 visible: !root.query
                 color: Colours.surface1
                 Image {
@@ -109,7 +111,7 @@ Window {
                     width: 218; height: 67; radius: 16
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: 24
-                    color: Appearance.opaque ? Colours.surface2 : "#d61b1e2d"
+                    color: Appearance.widgetColor
                     Column {
                         anchors.centerIn: parent
                         spacing: 3
@@ -128,8 +130,9 @@ Window {
                 TokyoText { visible: !parent.count; text: "No matching settings"; font.pixelSize: 14 }
                 delegate: Rectangle {
                     required property var modelData
+                    readonly property bool isSlider: modelData.max !== undefined
                     width: ListView.view.width
-                    height: 76
+                    height: 64
                     radius: 14
                     color: Colours.base
                     RowLayout {
@@ -140,7 +143,31 @@ Window {
                             TokyoText { text: modelData.title; font.pixelSize: 15; font.weight: Font.DemiBold }
                             TokyoText { text: modelData.note; color: "#a9b5d7"; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignLeft }
                         }
+                        Slider {
+                            id: slider
+                            visible: isSlider
+                            Layout.preferredWidth: 148
+                            Accessible.name: modelData.title
+                            from: modelData.min ?? 0
+                            to: modelData.max ?? 1
+                            stepSize: 1
+                            snapMode: Slider.SnapAlways
+                            value: !isSlider ? 0 : modelData.key === "transparency" && Appearance.opaque ? 0 : Appearance[modelData.key]
+                            onMoved: {
+                                Appearance[modelData.key] = value
+                                if (modelData.key === "transparency") Appearance.opaque = false
+                            }
+                            palette.highlight: Colours.blue
+                        }
+                        TokyoText {
+                            visible: isSlider
+                            Layout.preferredWidth: 42
+                            font.pixelSize: 13
+                            color: Colours.cyan
+                            text: Math.round(slider.value) + (modelData.unit ?? "")
+                        }
                         TokyoSwitch {
+                            visible: !isSlider
                             activeFocusOnTab: true
                             Accessible.role: Accessible.CheckBox
                             Accessible.name: modelData.title
@@ -148,7 +175,7 @@ Window {
                             Accessible.onPressAction: toggled(!checked)
                             Keys.onSpacePressed: toggled(!checked)
                             border.color: activeFocus ? Colours.cyan : Colours.muted
-                            checked: Appearance[modelData.key]
+                            checked: !isSlider && Appearance[modelData.key]
                             onToggled: value => Appearance[modelData.key] = value
                         }
                     }

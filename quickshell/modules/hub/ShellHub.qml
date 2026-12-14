@@ -35,7 +35,34 @@ Scope {
         }) || screens[0] || null
     }
 
+    readonly property var launcherScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) || mainScreen
+    property var widgetScreen: mainScreen
+
+    Timer {
+        id: applyBlur
+        interval: 100
+        running: true
+        onTriggered: {
+            if (!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) return
+            const size = Math.max(1, Math.min(10, Appearance.blurStrength))
+            Quickshell.execDetached(Hyprland.usingLua
+                ? ["hyprctl", "eval", "hl.config({decoration={blur={size=" + size + "}}})"]
+                : ["hyprctl", "keyword", "decoration:blur:size", String(size)])
+        }
+    }
+    Connections {
+        target: Appearance
+        function onBlurStrengthChanged() { applyBlur.restart() }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded") applyBlur.restart()
+        }
+    }
+
     function show(name) {
+        widgetScreen = name === "Apps" ? launcherScreen : mainScreen
         bar.closeUpdates()
         pendingPowerAction = ""
         if (name === "Today" && page !== "Reminders") today.reset()
@@ -56,7 +83,7 @@ Scope {
     }
 
     function toggle(name) {
-        if (name === "Updates" || page === name) hide()
+        if (name === "Updates" || (page === name && (name !== "Apps" || widgetScreen === launcherScreen))) hide()
         else show(name)
     }
 
@@ -131,16 +158,33 @@ Scope {
     }
 
     PanelWindow {
-        id: panel
         screen: root.mainScreen
         visible: root.mainScreen !== null
         anchors { top: true; left: true; right: true }
-        implicitHeight: root.expanded || cards.visible ? screen.height : Metrics.attachedBarHeight
+        implicitHeight: Metrics.attachedBarHeight
         exclusiveZone: Metrics.attachedBarHeight
         color: "transparent"
+        focusable: false
+        Bar {
+            id: bar
+            screen: root.mainScreen
+            width: parent.width
+            height: Metrics.attachedBarHeight
+            onOpenPage: name => root.toggle(name)
+            onSettingsRequested: root.openSettings()
+        }
+    }
+
+    PanelWindow {
+        id: panel
+        screen: root.widgetScreen || root.mainScreen
+        visible: root.mainScreen !== null
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
         focusable: root.expanded
-        mask: Region { item: root.expanded ? panel.contentItem : bar }
-        BackgroundEffect.blurRegion: Region { item: Appearance.opaque ? null : cards.current; radius: 22 }
+        mask: Region { item: root.expanded ? backdrop : null }
+        BackgroundEffect.blurRegion: Region { item: Appearance.widgetColor.a === 1 ? null : cards.current; radius: 22 }
         Shortcut {
             enabled: root.expanded
             sequence: "Escape"
@@ -150,23 +194,16 @@ Scope {
             }
         }
         MouseArea {
+            id: backdrop
             anchors.fill: parent
+            anchors.topMargin: panel.screen === root.mainScreen ? bar.height : 0
             enabled: root.expanded
             onClicked: root.hide()
-        }
-        Bar {
-            id: bar
-            screen: root.mainScreen
-            width: parent.width
-            height: Metrics.attachedBarHeight
-            onOpenPage: name => root.toggle(name)
-            onSettingsRequested: root.openSettings()
         }
         Item {
             id: cards
             anchors.fill: parent
             readonly property var current: children.find(item => item.name === root.page) ?? null
-            visible: children.some(item => item.opacity > 0)
 
             component Widget: Rectangle {
                 id: card
@@ -181,11 +218,11 @@ Scope {
                 opacity: active ? 1 : 0
                 width: Math.min(implicitWidth, parent.width - 28)
                 height: Math.min(implicitHeight, parent.height - bar.height - 24)
-                x: (alignRight ? parent.width - width - 14 : (parent.width - width) / 2) + (alignRight && !Appearance.reducedMotion ? (1 - opacity) * 22 : 0)
-                y: centered ? (parent.height - height) / 2 : bar.height + 10 - (Appearance.reducedMotion || alignRight ? 0 : (1 - opacity) * 18)
-                scale: centered && !Appearance.reducedMotion ? 0.96 + opacity * 0.04 : 1
+                x: alignRight ? parent.width - width - 14 : (parent.width - width) / 2
+                y: centered ? (parent.height - height) / 2 : bar.height + 10
+                layer.enabled: opacity > 0 && opacity < 1
                 radius: 22
-                color: Appearance.opaque ? Colours.surface2 : "#f21b1e2d"
+                color: Appearance.widgetColor
                 border.color: "#60565f89"
                 Behavior on opacity { NumberAnimation { duration: Animations.fast; easing.type: Easing.OutCubic } }
                 data: [
@@ -201,7 +238,7 @@ Scope {
                     Row {
                         x: 22; y: 14; spacing: 10
                         TokyoText { text: card.kanji; font.pixelSize: 21; color: Colours.magenta; font.weight: Font.Bold }
-                        TokyoText { anchors.verticalCenter: parent.verticalCenter; text: card.name; font.pixelSize: 14; color: Colours.text }
+                        TokyoText { anchors.verticalCenter: parent.verticalCenter; text: card.name; font.pixelSize: 12; color: "#969db5" }
                     },
                     CalendarButton { anchors.right: parent.right; anchors.rightMargin: 18; y: 14; text: "×"; onClicked: root.hide() },
                     Item { id: content; anchors.fill: parent; anchors.margins: 18; anchors.topMargin: 56 }
@@ -239,7 +276,7 @@ Scope {
             }
             Widget {
                 name: "Power"; kanji: "電源"; centered: true
-                implicitWidth: 616; implicitHeight: 126
+                implicitWidth: 340; implicitHeight: 268
                 HubFooter {
                     anchors.fill: parent
                     pendingAction: root.pendingPowerAction

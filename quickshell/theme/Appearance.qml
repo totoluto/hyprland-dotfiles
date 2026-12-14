@@ -6,6 +6,9 @@ import QtQuick
 Singleton {
     property alias reducedMotion: options.reducedMotion
     property alias opaque: options.opaque
+    property alias transparency: options.transparency
+    property alias blurStrength: options.blurStrength
+    readonly property color widgetColor: Qt.alpha(Colours.surface2, opaque ? 1 : 1 - Math.max(0, Math.min(100, transparency)) / 100)
     property alias seconds: options.seconds
     property alias twelveHour: options.twelveHour
     property alias nowPlaying: options.nowPlaying
@@ -33,6 +36,8 @@ Singleton {
             id: options
             property bool reducedMotion: false
             property bool opaque: false
+            property int transparency: 5
+            property int blurStrength: 3
             property bool seconds: false
             property bool twelveHour: false
             property bool nowPlaying: true

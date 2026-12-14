@@ -4,5 +4,5 @@ import qs.modules.osd
 
 ShellRoot {
     ShellHub { id: island }
-    VolumeOsd { mainScreen: island.expanded ? null : island.mainScreen }
+    VolumeOsd { mainScreen: island.mainScreen; suppressed: island.expanded }
 }

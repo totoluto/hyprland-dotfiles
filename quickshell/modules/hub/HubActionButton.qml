@@ -18,16 +18,20 @@ Rectangle {
     Keys.onSpacePressed: clicked()
     Keys.onReturnPressed: clicked()
 
+    Layout.fillWidth: true
     implicitWidth: 130
     implicitHeight: 38
     radius: 13
     color: activeFocus || hover.hovered ? Colours.surface1 : "transparent"
 
     RowLayout {
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.leftMargin: 14
         spacing: 8
 
         TokyoIcon {
+            Layout.preferredWidth: 24
             text: root.icon
             font.pixelSize: 17
             color: root.accent

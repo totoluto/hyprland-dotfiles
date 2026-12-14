@@ -33,51 +33,15 @@ Singleton {
     readonly property int traySpacing: 6
 
     //
-    // Volume/Brightness OSD handle
+    // Bottom island
     //
-    readonly property int drawerHandleWidth: 32
-    readonly property int drawerHandleHeight: 48
-    readonly property int drawerHandleRadius: 11
-
-    readonly property int drawerHandleIconSize: 17
-
-    //
-    // How far the handle retreats into the
-    // physical screen border when its drawer opens.
-    //
-    readonly property int drawerHandleHiddenOffset: 28
-
-    //
-    // Grace period when moving between the handle
-    // and the actual drawer.
-    //
+    readonly property int drawerHandleHeight: 18
     readonly property int drawerHoverCloseDelay: 240
-
-    //
-    // Right-side OSD
-    //
-    readonly property int osdBodyWidthSingle: 58
-    readonly property int osdBodyWidthDual: 112
-
-    readonly property int osdShoulderWidth: 34
-    readonly property int osdCardHeight: 215
-
-    readonly property int osdVerticalPadding: 14
-
-    readonly property int osdControlWidth: 42
-    readonly property int osdControlSpacing: 14
-
-    readonly property int osdIconSize: 23
-
-    readonly property int osdBarWidth: 8
-    readonly property int osdBarTouchWidth: 28
-
     readonly property int osdTimeout: 1500
 
     //
     // Shell Hub
     //
-    readonly property int hubFooterHeight: 42
     readonly property int hubSearchHeight: 50
     readonly property int hubSearchRadius: 15
 
