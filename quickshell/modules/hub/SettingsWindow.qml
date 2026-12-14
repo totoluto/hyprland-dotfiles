@@ -16,8 +16,8 @@ Window {
     readonly property var categories: ["Appearance", "Clock & media", "Notifications"]
     readonly property var headings: ["外観", "時計と音楽", "通知"]
     readonly property var options: [
-        {group: 0, key: "transparency", title: "Widget transparency", note: "0% is solid. Text stays opaque.", min: 0, max: 100, unit: "%"},
-        {group: 0, key: "blurStrength", title: "Blur strength", note: "Global · affects all Hyprland blur.", min: 1, max: 10, unit: ""},
+        {group: 0, key: "transparency", title: "Widget transparency", note: "0% is solid. Text stays opaque.", slider: true},
+        {group: 0, key: "widgetBlur", title: "Widget blur", note: "Blur behind translucent widgets and the launcher."},
         {group: 0, key: "reducedMotion", title: "Reduce motion", note: "Skip widget and workspace transitions."},
         {group: 0, key: "opaque", title: "Opaque widgets", note: "Use solid surfaces instead of background blur."},
         {group: 1, key: "seconds", title: "Show seconds", note: "Include seconds in the center clock."},
@@ -130,7 +130,7 @@ Window {
                 TokyoText { visible: !parent.count; text: "No matching settings"; font.pixelSize: 14 }
                 delegate: Rectangle {
                     required property var modelData
-                    readonly property bool isSlider: modelData.max !== undefined
+                    readonly property bool isSlider: modelData.slider === true
                     width: ListView.view.width
                     height: 64
                     radius: 14
@@ -148,14 +148,13 @@ Window {
                             visible: isSlider
                             Layout.preferredWidth: 148
                             Accessible.name: modelData.title
-                            from: modelData.min ?? 0
-                            to: modelData.max ?? 1
+                            to: 100
                             stepSize: 1
                             snapMode: Slider.SnapAlways
-                            value: !isSlider ? 0 : modelData.key === "transparency" && Appearance.opaque ? 0 : Appearance[modelData.key]
+                            value: Appearance.opaque ? 0 : Appearance.transparency
                             onMoved: {
-                                Appearance[modelData.key] = value
-                                if (modelData.key === "transparency") Appearance.opaque = false
+                                Appearance.transparency = value
+                                Appearance.opaque = false
                             }
                             palette.highlight: Colours.blue
                         }
@@ -164,7 +163,7 @@ Window {
                             Layout.preferredWidth: 42
                             font.pixelSize: 13
                             color: Colours.cyan
-                            text: Math.round(slider.value) + (modelData.unit ?? "")
+                            text: Math.round(slider.value) + "%"
                         }
                         TokyoSwitch {
                             visible: !isSlider

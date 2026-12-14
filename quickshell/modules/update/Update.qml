@@ -8,6 +8,7 @@ Item {
     id: root
 
     property var targetScreen: null
+    required property real originX
     signal opening()
     function closePopup() { if (popup.windowVisible) popup.hide() }
     property var packages: []
@@ -152,6 +153,7 @@ Item {
         id: popup
 
         targetScreen: root.targetScreen
+        originX: root.originX
         packages: root.packages
         checking: root.checking
         updating: root.updating

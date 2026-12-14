@@ -1,5 +1,7 @@
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
+import qs.components
 import qs.services
 import qs.theme
 
@@ -7,6 +9,7 @@ Scope {
     id: root
 
     property var targetScreen: null
+    required property real originX
     property var notification: null
     property bool windowVisible: false
     property bool popupVisible: false
@@ -31,6 +34,7 @@ Scope {
             root.notification.expire();
         }
 
+        closeTimer.stop();
         root.notification = item;
         root.windowVisible = true;
         Qt.callLater(function() {
@@ -70,7 +74,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: Animations.normal
+        interval: Animations.fast
         repeat: false
         onTriggered: {
             root.windowVisible = false;
@@ -99,9 +103,11 @@ Scope {
             top: Metrics.notificationToastTopOffset
         }
 
-        Item {
-            anchors.fill: parent
-            clip: true
+        BackgroundEffect.blurRegion: Region { item: Appearance.blurActive ? growth : null; radius: Metrics.notificationCardRadius }
+        WidgetReveal {
+            id: growth
+            open: root.popupVisible
+            originX: Math.max(0, root.originX - ((root.targetScreen?.width ?? 0) - popupWindow.width - popupWindow.margins.right))
 
             NotificationCard {
                 id: popupCard
@@ -109,8 +115,7 @@ Scope {
                 implicitWidth: parent.width
                 notification: root.notification
                 popup: true
-                x: root.popupVisible ? 0 : width + 10
-                opacity: root.popupVisible ? 1 : 0
+                color: Appearance.widgetColor
                 onDismissRequested: {
                     if (root.notification)
                         root.notification.dismiss();
@@ -123,21 +128,6 @@ Scope {
                     }
 
                     root.hidePopup();
-                }
-
-                Behavior on x {
-                    NumberAnimation {
-                        duration: Animations.normal
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Animations.fast
-                    }
-
                 }
 
             }

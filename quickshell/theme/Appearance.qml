@@ -7,7 +7,8 @@ Singleton {
     property alias reducedMotion: options.reducedMotion
     property alias opaque: options.opaque
     property alias transparency: options.transparency
-    property alias blurStrength: options.blurStrength
+    property alias widgetBlur: options.widgetBlur
+    readonly property bool blurActive: widgetBlur && widgetColor.a < 1
     readonly property color widgetColor: Qt.alpha(Colours.surface2, opaque ? 1 : 1 - Math.max(0, Math.min(100, transparency)) / 100)
     property alias seconds: options.seconds
     property alias twelveHour: options.twelveHour
@@ -37,7 +38,7 @@ Singleton {
             property bool reducedMotion: false
             property bool opaque: false
             property int transparency: 5
-            property int blurStrength: 3
+            property bool widgetBlur: true
             property bool seconds: false
             property bool twelveHour: false
             property bool nowPlaying: true

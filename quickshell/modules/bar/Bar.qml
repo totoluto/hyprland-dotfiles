@@ -14,6 +14,17 @@ Item {
     readonly property var playing: Mpris.players.values.find(p => p.isPlaying) ?? null
     function closeUpdates() { updates.closePopup() }
 
+    function originX(name) {
+        const button = { Today: clock, Reminders: clock, Media: track.visible ? track : clock,
+                         Notifications: bell, Performance: performanceButton, Sound: sound,
+                         Bluetooth: bluetooth, Network: network, Updates: updates }[name]
+        if (!button) return width / 2
+        // Track layout changes after the tray and media label settle.
+        let x = button.width / 2
+        for (let item = button; item && item !== root; item = item.parent) x += item.x
+        return x
+    }
+
     component Action: TokyoIcon {
         required property string label
         signal clicked()
@@ -53,6 +64,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         contentSpacing: 12
         Clock {
+            id: clock
             font.weight: Font.DemiBold
             font.pixelSize: 17
             Accessible.name: "Calendar"
@@ -61,6 +73,7 @@ Item {
             onClicked: root.openPage("Today")
         }
         TokyoText {
+            id: track
             visible: Appearance.nowPlaying && root.playing !== null && root.width > right.width * 2 + 360
             text: "♫  " + (root.playing?.trackTitle || root.playing?.identity || "Media")
             textFormat: Text.PlainText
@@ -79,13 +92,14 @@ Item {
         anchors.right: parent.right
         contentSpacing: 8
         Tray { visible: implicitWidth > 0 && root.width > 1000 }
-        Update { id: updates; targetScreen: root.screen; onOpening: root.openPage("Updates") }
-        Action { label: "Performance"; text: "󰓅"; onClicked: root.openPage("Performance") }
-        Action { label: "Network"; text: "󰤨"; onClicked: root.openPage("Network") }
-        Action { label: "Bluetooth"; text: "󰂯"; onClicked: root.openPage("Bluetooth") }
-        Action { label: "Sound"; text: "󰕾"; onClicked: root.openPage("Sound") }
+        Update { id: updates; originX: root.originX("Updates"); targetScreen: root.screen; onOpening: root.openPage("Updates") }
+        Action { id: performanceButton; label: "Performance"; text: "󰓅"; onClicked: root.openPage("Performance") }
+        Action { id: network; label: "Network"; text: "󰤨"; onClicked: root.openPage("Network") }
+        Action { id: bluetooth; label: "Bluetooth"; text: "󰂯"; onClicked: root.openPage("Bluetooth") }
+        Action { id: sound; label: "Sound"; text: "󰕾"; onClicked: root.openPage("Sound") }
         Battery {}
         Action {
+            id: bell
             label: "Notifications"
             text: NotificationService.count ? "󰂞" : "󰂜"
             onClicked: root.openPage("Notifications")

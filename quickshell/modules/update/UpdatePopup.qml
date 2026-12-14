@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import qs.components
 import qs.theme
 
@@ -8,6 +9,7 @@ Scope {
     id: root
 
     property var targetScreen: null
+    required property real originX
     property var packages: []
 
     property bool checking: false
@@ -41,7 +43,7 @@ Scope {
 
     Timer {
         id: closeTimer
-        interval: Animations.normal
+        interval: Animations.fast
         repeat: false
 
         onTriggered: root.windowVisible = false
@@ -76,9 +78,11 @@ Scope {
             onActivated: root.hide()
         }
 
-        Item {
-            anchors.fill: parent
-            clip: true
+        BackgroundEffect.blurRegion: Region { item: Appearance.blurActive ? growth : null; radius: Metrics.calendarPopupRadius }
+        WidgetReveal {
+            id: growth
+            open: root.popupVisible
+            originX: Math.max(0, root.originX - ((root.targetScreen?.width ?? 0) - popupWindow.width - popupWindow.margins.right))
 
             Rectangle {
                 id: card
@@ -86,27 +90,11 @@ Scope {
                 width: parent.width
                 height: parent.height
 
-                x: root.popupVisible ? 0 : width + 16
-                opacity: root.popupVisible ? 1 : 0
-
                 radius: Metrics.calendarPopupRadius
-                color: Colours.base
+                color: Appearance.widgetColor
 
                 border.width: 1
                 border.color: Colours.surface0
-
-                Behavior on x {
-                    NumberAnimation {
-                        duration: Animations.normal
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Animations.fast
-                    }
-                }
 
                 ColumnLayout {
                     anchors.fill: parent

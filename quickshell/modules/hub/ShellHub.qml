@@ -38,29 +38,6 @@ Scope {
     readonly property var launcherScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) || mainScreen
     property var widgetScreen: mainScreen
 
-    Timer {
-        id: applyBlur
-        interval: 100
-        running: true
-        onTriggered: {
-            if (!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) return
-            const size = Math.max(1, Math.min(10, Appearance.blurStrength))
-            Quickshell.execDetached(Hyprland.usingLua
-                ? ["hyprctl", "eval", "hl.config({decoration={blur={size=" + size + "}}})"]
-                : ["hyprctl", "keyword", "decoration:blur:size", String(size)])
-        }
-    }
-    Connections {
-        target: Appearance
-        function onBlurStrengthChanged() { applyBlur.restart() }
-    }
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "configreloaded") applyBlur.restart()
-        }
-    }
-
     function show(name) {
         widgetScreen = name === "Apps" ? launcherScreen : mainScreen
         bar.closeUpdates()
@@ -154,6 +131,7 @@ Scope {
 
     NotificationPopup {
         targetScreen: root.mainScreen
+        originX: bar.originX("Notifications")
         suppressed: Appearance.quiet || root.page === "Notifications"
     }
 
@@ -182,9 +160,13 @@ Scope {
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
+        Component.onCompleted: {
+            if (Quickshell.env("WAYLAND_DISPLAY"))
+                panel.WlrLayershell.layer = Qt.binding(() => launcher.active || launcher.reveal.visible ? WlrLayer.Overlay : WlrLayer.Top)
+        }
         focusable: root.expanded
         mask: Region { item: root.expanded ? backdrop : null }
-        BackgroundEffect.blurRegion: Region { item: Appearance.widgetColor.a === 1 ? null : cards.current; radius: 22 }
+        BackgroundEffect.blurRegion: Region { item: Appearance.blurActive ? cards.current?.reveal ?? null : null; radius: 22 }
         Shortcut {
             enabled: root.expanded
             sequence: "Escape"
@@ -205,7 +187,7 @@ Scope {
             anchors.fill: parent
             readonly property var current: children.find(item => item.name === root.page) ?? null
 
-            component Widget: Rectangle {
+            component Widget: Item {
                 id: card
                 required property string name
                 required property string kanji
@@ -213,38 +195,42 @@ Scope {
                 property bool alignRight: false
                 readonly property bool active: root.page === name
                 default property alias contents: content.data
-                enabled: active
-                visible: opacity > 0
-                opacity: active ? 1 : 0
                 width: Math.min(implicitWidth, parent.width - 28)
                 height: Math.min(implicitHeight, parent.height - bar.height - 24)
                 x: alignRight ? parent.width - width - 14 : (parent.width - width) / 2
                 y: centered ? (parent.height - height) / 2 : bar.height + 10
-                layer.enabled: opacity > 0 && opacity < 1
-                radius: 22
-                color: Appearance.widgetColor
-                border.color: "#60565f89"
-                Behavior on opacity { NumberAnimation { duration: Animations.fast; easing.type: Easing.OutCubic } }
-                data: [
+                property alias reveal: growth
+                data: WidgetReveal {
+                    id: growth
+                    open: card.active
+                    originX: card.centered ? card.width / 2 : bar.originX(card.name) - card.x
+                    originY: card.centered ? card.height / 2 : -10
                     Rectangle {
                         anchors.fill: parent
-                        anchors.topMargin: 6
-                        anchors.bottomMargin: -6
-                        z: -1
                         radius: 22
-                        color: "#24060918"
-                    },
-                    MouseArea { anchors.fill: parent },
-                    Row {
-                        x: 22; y: 14; spacing: 10
-                        TokyoText { text: card.kanji; font.pixelSize: 21; color: Colours.magenta; font.weight: Font.Bold }
-                        TokyoText { anchors.verticalCenter: parent.verticalCenter; text: card.name; font.pixelSize: 12; color: "#969db5" }
-                    },
-                    CalendarButton { anchors.right: parent.right; anchors.rightMargin: 18; y: 14; text: "×"; onClicked: root.hide() },
-                    Item { id: content; anchors.fill: parent; anchors.margins: 18; anchors.topMargin: 56 }
-                ]
+                        color: Appearance.widgetColor
+                        border.color: "#60565f89"
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.topMargin: 6
+                            anchors.bottomMargin: -6
+                            z: -1
+                            radius: 22
+                            color: "#24060918"
+                        }
+                        MouseArea { anchors.fill: parent }
+                        Row {
+                            x: 22; y: 14; spacing: 10
+                            TokyoText { text: card.kanji; font.pixelSize: 21; color: Colours.magenta; font.weight: Font.Bold }
+                            TokyoText { anchors.verticalCenter: parent.verticalCenter; text: card.name; font.pixelSize: 12; color: "#969db5" }
+                        }
+                        CalendarButton { anchors.right: parent.right; anchors.rightMargin: 18; y: 14; text: "×"; onClicked: root.hide() }
+                        Item { id: content; anchors.fill: parent; anchors.margins: 18; anchors.topMargin: 56 }
+                    }
+                }
             }
             Widget {
+                id: launcher
                 name: "Apps"; kanji: "起動"; centered: true
                 implicitWidth: 610; implicitHeight: 488
                 AppsTab { id: apps; anchors.fill: parent; onRequestClose: root.hide() }
