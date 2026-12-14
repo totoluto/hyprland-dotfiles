@@ -1,13 +1,8 @@
 import Quickshell
-
-import qs.modules.bar
-import qs.modules.osd
 import qs.modules.hub
-import qs.modules.activity
+import qs.modules.osd
 
 ShellRoot {
-    Bar {}
-    VolumeOsd {}
-    ShellHub {}
-    ActivityCenter {}
+    ShellHub { id: island }
+    VolumeOsd { mainScreen: island.expanded ? null : island.mainScreen }
 }

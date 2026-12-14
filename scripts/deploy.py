@@ -21,7 +21,7 @@ LUA = 'config/hypr/hyprland.lua'
 INCLUDE = 'config/hypr/yozora/baseline.lua'
 THEME = 'Tokyonight-Moon'
 SHELL = 'config/quickshell'
-PLUGINS = SHELL + '/modules/activity/dashboard/plugins/'
+SETTINGS_ENTRY = 'applications/yozora-settings.desktop'
 BASELINE = ('hypr/hyprland.lua', 'hypr/hyprtoolkit.conf')
 REQUIRED = (*BASELINE, 'hypr/hyprlock.conf', 'hypr/hyprpaper.conf',
             'hypr/images/wallpaper.png', 'quickshell/shell.qml', 'kitty/kitty.conf')
@@ -97,7 +97,7 @@ def baseline(name):
 def release():
     files = {}
     for record in git('ls-tree', '-rz', 'HEAD', '--', 'hypr', 'quickshell', 'kitty',
-                      'fastfetch', 'flameshot', THEME).split(b'\0'):
+                      'fastfetch', 'flameshot', THEME, SETTINGS_ENTRY).split(b'\0'):
         if not record:
             continue
         meta, path = record.split(b'\t', 1)
@@ -107,6 +107,8 @@ def release():
         mode, _, blob = meta.split()
         if name.startswith(THEME + '/'):
             key = 'data/themes/' + name
+        elif name == SETTINGS_ENTRY:
+            key = 'data/' + name
         elif name.startswith('hypr/fonts/'):
             key = 'data/' + name.removeprefix('hypr/')
         else:
@@ -175,8 +177,7 @@ def overrides(path, files):
             if kind(child) == 'dir':
                 continue
             key = child.relative_to(path).as_posix()
-            if (kind(child) != 'file' or key == LUA
-                    or (key not in files and not key.startswith(PLUGINS))):
+            if kind(child) != 'file' or key == LUA or key not in files:
                 raise Conflict(f'Unsupported override: {child}; use --keep-lua for custom Lua.')
             result[key] = (child.read_bytes(), stat.S_IMODE(child.stat().st_mode))
     return result

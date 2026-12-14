@@ -69,9 +69,6 @@ Rectangle {
     TapHandler {
         enabled: root.enabled
 
-        onTapped: {
-            root.checked = !root.checked
-            root.toggled(root.checked)
-        }
+        onTapped: root.toggled(!root.checked)
     }
 }

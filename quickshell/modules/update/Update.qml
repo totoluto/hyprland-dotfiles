@@ -8,6 +8,8 @@ Item {
     id: root
 
     property var targetScreen: null
+    signal opening()
+    function closePopup() { if (popup.windowVisible) popup.hide() }
     property var packages: []
     property var repoPackages: []
     property var aurPackages: []
@@ -222,7 +224,7 @@ Item {
         }
 
         TapHandler {
-            onTapped: popup.toggle()
+            onTapped: { root.opening(); popup.toggle() }
         }
     }
 

@@ -8,7 +8,7 @@ TokyoText {
 
     signal clicked()
 
-    text: Qt.formatDateTime(clock.date, "HH:mm")
+    text: Qt.formatDateTime(clock.date, Appearance.clockFormat)
     color: hover.hovered ? Colours.blue : Colours.text
 
     HoverHandler {
@@ -24,7 +24,7 @@ TokyoText {
     SystemClock {
         id: clock
 
-        precision: SystemClock.Minutes
+        precision: Appearance.seconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     Behavior on color {

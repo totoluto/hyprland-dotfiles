@@ -8,11 +8,17 @@ Rectangle {
     property string text: ""
 
     signal clicked()
+    activeFocusOnTab: true
+    Accessible.name: text
+    Accessible.role: Accessible.Button
+    Accessible.onPressAction: clicked()
+    Keys.onSpacePressed: clicked()
+    Keys.onReturnPressed: clicked()
 
     implicitWidth: Math.max(28, label.implicitWidth + 14)
     implicitHeight: 28
     radius: 9
-    color: hover.hovered ? Colours.surface0 : Colours.surface1
+    color: activeFocus || hover.hovered ? Colours.surface0 : Colours.surface1
     border.width: 1
     border.color: Colours.surface0
 

@@ -8,10 +8,8 @@ Item {
 
     property string placement: "center"
     property int horizontalPadding: Metrics.pillHorizontalPadding
-    property int edgePadding: Metrics.barSideMargin
-    property int shoulderWidth: placement === "center"
-        ? Metrics.centerIslandShoulder
-        : Metrics.sideIslandShoulder
+    property int edgePadding: 8
+    property int shoulderWidth: placement === "center" ? 46 : 36
     property int contentSpacing: 0
 
     default property alias content: contentRow.data
@@ -30,7 +28,7 @@ Item {
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
-            fillColor: Colours.surface0
+            fillColor: Colours.surface2
             startX: 0
             startY: 0
 
@@ -56,7 +54,7 @@ Item {
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
-            fillColor: Colours.surface0
+            fillColor: Colours.surface2
             startX: 0
             startY: 0
 
@@ -89,7 +87,7 @@ Item {
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
-            fillColor: Colours.surface0
+            fillColor: Colours.surface2
             startX: 0
             startY: 0
 
@@ -121,7 +119,7 @@ Item {
             if (root.placement === "right") {
                 return root.shoulderWidth + root.horizontalPadding
             }
-            
+
             return (root.width - implicitWidth) / 2
         }
     }

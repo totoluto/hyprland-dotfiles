@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 
 import QtQuick
 import QtQuick.Layouts
@@ -14,87 +15,55 @@ import qs.modules.hub.media
 import qs.modules.hub.performance
 import qs.modules.hub.controls
 
+import qs.modules.bar
+import qs.modules.calendar
+import qs.modules.activity.notifications
+
 Scope {
     id: root
 
-    property bool windowVisible: false
-    property bool hubVisible: false
-
-    property int activeTab: 0
+    property string page: ""
     property string pendingPowerAction: ""
-
-    function selectMainScreen() {
+    readonly property bool expanded: page !== ""
+    readonly property var mainScreen: {
         const screens = Quickshell.screens
-
-        if (!screens || screens.length === 0)
-            return null
-
-        if (Settings.mainScreenName.length > 0) {
-            for (let i = 0; i < screens.length; ++i) {
-                if (screens[i].name === Settings.mainScreenName)
-                    return screens[i]
-            }
-        }
-
-
-        for (let i = 0; i < screens.length; ++i) {
-            const monitor =
-                Hyprland.monitorFor(screens[i])
-
-            if (
-                monitor
-                && monitor.x === 0
-                && monitor.y === 0
-            ) {
-                return screens[i]
-            }
-        }
-
-        return screens[0]
+        const preferred = screens.find(s => s.name === Settings.mainScreenName)
+        if (preferred) return preferred
+        return screens.find(s => {
+            const monitor = Hyprland.monitorFor(s)
+            return monitor && monitor.x === 0 && monitor.y === 0
+        }) || screens[0] || null
     }
 
-    readonly property var mainScreen: selectMainScreen()
-
-    function show() {
-        if (root.windowVisible) {
-            return
-        }
-
-        root.activeTab = 0
-        root.pendingPowerAction = ""
-
-        root.windowVisible = true
-
-        Qt.callLater(function() {
-            root.hubVisible = true
-
-            Qt.callLater(appsTab.reset)
+    function show(name) {
+        bar.closeUpdates()
+        pendingPowerAction = ""
+        if (name === "Today" && page !== "Reminders") today.reset()
+        page = name
+        if (name === "Apps") apps.reset()
+        if (name === "Media") media.selectBestPlayer()
+        Qt.callLater(() => {
+            if (page !== name) return
+            if (name === "Apps") apps.focusSearch()
+            else if (name === "Reminders") reminders.focusInput()
+            else panel.contentItem.forceActiveFocus()
         })
     }
 
     function hide() {
-        if (!root.windowVisible) {
-            return
-        }
-
-        root.hubVisible = false
-        closeTimer.restart()
+        page = ""
+        pendingPowerAction = ""
     }
 
-    function toggle() {
-        if (root.windowVisible) {
-            root.hide()
-        } else {
-            root.show()
-        }
+    function toggle(name) {
+        if (name === "Updates" || page === name) hide()
+        else show(name)
     }
 
-    function selectTab(index) {
-        root.activeTab = index
-
-        if (index === 0) {
-            Qt.callLater(appsTab.focusSearch)
-        }
+    function openSettings() {
+        hide()
+        bar.closeUpdates()
+        Quickshell.execDetached(["qs", "--no-duplicate", "-p", Quickshell.shellDir + "/settings.qml"])
     }
 
     function requestPowerAction(action) {
@@ -134,213 +103,165 @@ Scope {
         }
     }
 
-    Timer {
-        id: closeTimer
-        interval: Animations.normal
-        repeat: false
-        onTriggered: root.windowVisible = false
+    IpcHandler {
+        target: "hub"
+        function toggle(): void { root.toggle("Apps") }
+        function show(): void { root.show("Apps") }
+        function hide(): void { root.hide() }
+        function controls(): void { root.show("Sound") }
+        function network(): void { root.show("Network") }
+        function bluetooth(): void { root.show("Bluetooth") }
+        function power(): void { root.show("Power") }
+        function performance(): void { root.show("Performance") }
+        function media(): void { root.show("Media") }
+        function settings(): void { root.openSettings() }
     }
 
     IpcHandler {
-        target: "hub"
+        target: "activity"
+        function toggle(): void { root.toggle("Today") }
+        function notifications(): void { root.show("Notifications") }
+        function reminders(): void { root.show("Reminders") }
+        function hide(): void { root.hide() }
+    }
 
-        function toggle(): void {
-            root.toggle()
-        }
-
-        function show(): void {
-            root.show()
-        }
-
-        function hide(): void {
-            root.hide()
-        }
+    NotificationPopup {
+        targetScreen: root.mainScreen
+        suppressed: Appearance.quiet || root.page === "Notifications"
     }
 
     PanelWindow {
-        id: hubWindow
-
+        id: panel
         screen: root.mainScreen
-
-        visible: root.windowVisible && root.mainScreen !== null
-
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-
+        visible: root.mainScreen !== null
+        anchors { top: true; left: true; right: true }
+        implicitHeight: root.expanded || cards.visible ? screen.height : Metrics.attachedBarHeight
+        exclusiveZone: Metrics.attachedBarHeight
         color: "transparent"
-
-        focusable: true
-        aboveWindows: true
-
-        exclusionMode: ExclusionMode.Ignore
-
+        focusable: root.expanded
+        mask: Region { item: root.expanded ? panel.contentItem : bar }
+        BackgroundEffect.blurRegion: Region { item: Appearance.opaque ? null : cards.current; radius: 22 }
         Shortcut {
+            enabled: root.expanded
             sequence: "Escape"
-
-            onActivated:
-                root.hide()
+            onActivated: {
+                if (root.pendingPowerAction) root.pendingPowerAction = ""
+                else root.hide()
+            }
         }
-
-        Rectangle {
+        MouseArea {
             anchors.fill: parent
-
-            color: "#000000"
-
-            opacity: root.hubVisible ? 0.28 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration:
-                        Animations.normal
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-
-                onClicked: root.hide()
-            }
+            enabled: root.expanded
+            onClicked: root.hide()
         }
+        Bar {
+            id: bar
+            screen: root.mainScreen
+            width: parent.width
+            height: Metrics.attachedBarHeight
+            onOpenPage: name => root.toggle(name)
+            onSettingsRequested: root.openSettings()
+        }
+        Item {
+            id: cards
+            anchors.fill: parent
+            readonly property var current: children.find(item => item.name === root.page) ?? null
+            visible: children.some(item => item.opacity > 0)
 
-        BottomIsland {
-            id: island
-
-            width: Metrics.hubWidth
-            height: Metrics.hubHeight
-
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            y: root.hubVisible ? parent.height - height : parent.height + 24
-
-            opacity: root.hubVisible ? 1 : 0
-
-            Behavior on y {
-                NumberAnimation {
-                    duration:
-                        Animations.normal
-
-                    easing.type:
-                        Easing.OutCubic
-                }
+            component Widget: Rectangle {
+                id: card
+                required property string name
+                required property string kanji
+                property bool centered: false
+                property bool alignRight: false
+                readonly property bool active: root.page === name
+                default property alias contents: content.data
+                enabled: active
+                visible: opacity > 0
+                opacity: active ? 1 : 0
+                width: Math.min(implicitWidth, parent.width - 28)
+                height: Math.min(implicitHeight, parent.height - bar.height - 24)
+                x: (alignRight ? parent.width - width - 14 : (parent.width - width) / 2) + (alignRight && !Appearance.reducedMotion ? (1 - opacity) * 22 : 0)
+                y: centered ? (parent.height - height) / 2 : bar.height + 10 - (Appearance.reducedMotion || alignRight ? 0 : (1 - opacity) * 18)
+                scale: centered && !Appearance.reducedMotion ? 0.96 + opacity * 0.04 : 1
+                radius: 22
+                color: Appearance.opaque ? Colours.surface2 : "#f21b1e2d"
+                border.color: "#60565f89"
+                Behavior on opacity { NumberAnimation { duration: Animations.fast; easing.type: Easing.OutCubic } }
+                data: [
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.topMargin: 6
+                        anchors.bottomMargin: -6
+                        z: -1
+                        radius: 22
+                        color: "#24060918"
+                    },
+                    MouseArea { anchors.fill: parent },
+                    Row {
+                        x: 22; y: 14; spacing: 10
+                        TokyoText { text: card.kanji; font.pixelSize: 21; color: Colours.magenta; font.weight: Font.Bold }
+                        TokyoText { anchors.verticalCenter: parent.verticalCenter; text: card.name; font.pixelSize: 14; color: Colours.text }
+                    },
+                    CalendarButton { anchors.right: parent.right; anchors.rightMargin: 18; y: 14; text: "×"; onClicked: root.hide() },
+                    Item { id: content; anchors.fill: parent; anchors.margins: 18; anchors.topMargin: 56 }
+                ]
             }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration:
-                        Animations.fast
-                }
+            Widget {
+                name: "Apps"; kanji: "起動"; centered: true
+                implicitWidth: 610; implicitHeight: 488
+                AppsTab { id: apps; anchors.fill: parent; onRequestClose: root.hide() }
             }
-
-            MouseArea {
-                anchors.fill: parent
-                z: -1
+            Widget {
+                name: "Today"; kanji: "今日"
+                implicitWidth: 710; implicitHeight: 450
+                TodayTab { id: today; anchors.fill: parent; onOpenReminders: root.show("Reminders") }
             }
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Metrics.hubHorizontalPadding
-                anchors.rightMargin: Metrics.hubHorizontalPadding
-                anchors.topMargin: Metrics.hubVerticalPadding
-                spacing: 0
-
-                HubHeader {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Metrics.hubHeaderHeight
-                    activeTab: root.activeTab
-                    onTabSelected: index => root.selectTab(index)
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-
-                    color: Colours.surface1
-                }
-
-                
-                Item {
-                    id: tabViewport
-
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    Layout.topMargin: 14
-                    Layout.bottomMargin: 14
-
-                    clip: true
-
-                    Item {
-                        id: tabStrip
-
-                        width: tabViewport.width * 4
-                        height: tabViewport.height
-
-                        x: -root.activeTab * tabViewport.width
-
-                        Behavior on x {
-                            NumberAnimation {
-                                duration: Animations.normal
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-
-                        AppsTab {
-                            id: appsTab
-
-                            x: 0
-                            width: tabViewport.width
-                            height: tabViewport.height
-                            onRequestClose: root.hide()
-                        }
-
-                        MediaTab {
-                            id: mediaTab
-
-                            x: tabViewport.width
-                            width: tabViewport.width
-                            height: tabViewport.height
-                            active: root.hubVisible && root.activeTab === 1
-                        }
-
-                        PerformanceTab {
-                            id: performanceTab
-
-                            x: tabViewport.width * 2
-                            width: tabViewport.width
-                            height: tabViewport.height
-                            active: root.hubVisible && root.activeTab === 2
-                        }
-
-                        ControlsTab {
-                            id: controlsTab
-
-                            x: tabViewport.width * 3
-                            width: tabViewport.width
-                            height: tabViewport.height
-                            active: root.hubVisible && root.activeTab === 3
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-
-                    color: Colours.surface1
-                }
-
+            Widget {
+                name: "Reminders"; kanji: "予定"
+                implicitWidth: 470; implicitHeight: 440
+                Reminders { id: reminders; anchors.fill: parent; onBack: root.show("Today") }
+            }
+            Widget {
+                name: "Media"; kanji: "音楽"
+                implicitWidth: 600; implicitHeight: 390
+                MediaTab { id: media; anchors.fill: parent; active: root.page === "Media" }
+            }
+            Widget {
+                name: "Notifications"; kanji: "通知"; alignRight: true
+                implicitWidth: 402; implicitHeight: 550
+                NotificationsTab { anchors.fill: parent; active: root.page === "Notifications" }
+            }
+            Widget {
+                name: "Performance"; kanji: "性能"; alignRight: true
+                implicitWidth: 620; implicitHeight: 400
+                PerformanceTab { anchors.fill: parent; active: root.page === "Performance" }
+            }
+            Widget {
+                name: "Power"; kanji: "電源"; centered: true
+                implicitWidth: 616; implicitHeight: 126
                 HubFooter {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Metrics.hubFooterHeight
+                    anchors.fill: parent
                     pendingAction: root.pendingPowerAction
                     onActionRequested: action => root.requestPowerAction(action)
                     onCancelRequested: root.pendingPowerAction = ""
                     onConfirmRequested: root.executePowerAction()
                 }
+            }
+            Widget {
+                name: "Network"; kanji: "通信"; alignRight: true
+                implicitWidth: 460; implicitHeight: 480
+                NetworkPanel { anchors.fill: parent; active: root.page === "Network" }
+            }
+            Widget {
+                name: "Bluetooth"; kanji: "接続"; alignRight: true
+                implicitWidth: 460; implicitHeight: 480
+                BluetoothPanel { anchors.fill: parent; active: root.page === "Bluetooth" }
+            }
+            Widget {
+                name: "Sound"; kanji: "音量"; alignRight: true
+                implicitWidth: 460; implicitHeight: 480
+                SoundPanel { anchors.fill: parent; active: root.page === "Sound" }
             }
         }
     }

@@ -63,12 +63,12 @@ Scope {
 
         anchors {
             top: true
-            left: true
+            right: true
         }
 
         margins {
             top: Metrics.notificationToastTopOffset
-            left: Metrics.calendarPopupSideMargin
+            right: Metrics.calendarPopupSideMargin
         }
 
         Shortcut {
@@ -86,7 +86,7 @@ Scope {
                 width: parent.width
                 height: parent.height
 
-                x: root.popupVisible ? 0 : -width - 16
+                x: root.popupVisible ? 0 : width + 16
                 opacity: root.popupVisible ? 1 : 0
 
                 radius: Metrics.calendarPopupRadius

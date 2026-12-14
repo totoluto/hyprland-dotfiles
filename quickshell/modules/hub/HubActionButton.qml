@@ -11,11 +11,17 @@ Rectangle {
     property color accent: Colours.blue
 
     signal clicked()
+    activeFocusOnTab: true
+    Accessible.name: label
+    Accessible.role: Accessible.Button
+    Accessible.onPressAction: clicked()
+    Keys.onSpacePressed: clicked()
+    Keys.onReturnPressed: clicked()
 
     implicitWidth: 130
     implicitHeight: 38
     radius: 13
-    color: hover.hovered ? Colours.surface1 : "transparent"
+    color: activeFocus || hover.hovered ? Colours.surface1 : "transparent"
 
     RowLayout {
         anchors.centerIn: parent

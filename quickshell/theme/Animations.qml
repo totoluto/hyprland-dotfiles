@@ -4,7 +4,7 @@ import Quickshell
 import QtQuick
 
 Singleton {
-    readonly property int fast: 150
-    readonly property int normal: 300
-    readonly property int slow: 380
+    readonly property int fast: Appearance.reducedMotion ? 0 : 150
+    readonly property int normal: Appearance.reducedMotion ? 0 : 300
+    readonly property int slow: Appearance.reducedMotion ? 0 : 380
 }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Yozora Settings
+Name[ja]=夜空 設定
+Comment=Configure appearance, clock, media and notifications
+Icon=preferences-desktop
+Exec=sh -c "exec qs --no-duplicate -p \\"\\${XDG_CONFIG_HOME:-\\$HOME/.config}/quickshell/settings.qml\\""
+Terminal=false
+Categories=Settings;DesktopSettings;

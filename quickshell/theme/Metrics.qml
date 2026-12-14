@@ -8,16 +8,6 @@ Singleton {
     // Attached top bar
     //
     readonly property int attachedBarHeight: 49
-    readonly property int attachedContentCenterY: 30
-
-    readonly property int barSideMargin: 24
-
-    //
-    // Width of the curved transition back into
-    // the screen edge.
-    //
-    readonly property int sideIslandShoulder: 52
-    readonly property int centerIslandShoulder: 72
 
     //
     // Original Waybar-derived content sizing.
@@ -41,14 +31,9 @@ Singleton {
     readonly property int workspaceRadius: 16
 
     readonly property int traySpacing: 6
-    readonly property int rightModuleSpacing: 12
 
     //
-    // Shared edge drawer handles
-    //
-    // Used by:
-    // - Activity Center on the left
-    // - Volume/Brightness OSD on the right
+    // Volume/Brightness OSD handle
     //
     readonly property int drawerHandleWidth: 32
     readonly property int drawerHandleHeight: 48
@@ -92,21 +77,7 @@ Singleton {
     //
     // Shell Hub
     //
-    readonly property int hubWidth: 860
-    readonly property int hubHeight: 560
-
-    readonly property int hubShoulderWidth: 68
-
-    readonly property int hubHorizontalPadding: 24
-    readonly property int hubVerticalPadding: 16
-
-    readonly property int hubHeaderHeight: 58
-    readonly property int hubFooterHeight: 62
-
-    readonly property int hubTabHeight: 38
-    readonly property int hubTabRadius: 14
-    readonly property int hubTabSpacing: 8
-
+    readonly property int hubFooterHeight: 42
     readonly property int hubSearchHeight: 50
     readonly property int hubSearchRadius: 15
 
@@ -129,18 +100,6 @@ Singleton {
     readonly property int mediaPlayerChipHeight: 34
 
     //
-    // Activity Center
-    //
-    readonly property int activityDrawerWidth: 390
-    readonly property int activityDrawerHeight: 560
-
-    readonly property int activityRadius: 22
-    readonly property int activityPadding: 16
-
-    readonly property int activityHeaderHeight: 48
-    readonly property int activityTabHeight: 34
-
-    //
     // Notifications
     //
     readonly property int notificationToastWidth: 360
@@ -150,13 +109,7 @@ Singleton {
     readonly property int notificationCardRadius: 15
     readonly property int notificationCardSpacing: 8
 
-    //
-    // Dashboard
-    //
-    readonly property int dashboardRowHeight: 135
-    readonly property int dashboardSpacing: 10
-
-    // Calendar popup
+    // Calendar
     readonly property int calendarPopupWidth: 360
     readonly property int calendarPopupHeight: 356
     readonly property int calendarPopupRadius: 18

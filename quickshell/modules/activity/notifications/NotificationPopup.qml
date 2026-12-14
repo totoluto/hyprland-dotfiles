@@ -90,12 +90,12 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
 
         anchors {
-            left: true
+            right: true
             top: true
         }
 
         margins {
-            left: 14
+            right: 14
             top: Metrics.notificationToastTopOffset
         }
 
@@ -109,7 +109,7 @@ Scope {
                 implicitWidth: parent.width
                 notification: root.notification
                 popup: true
-                x: root.popupVisible ? 0 : -width - 10
+                x: root.popupVisible ? 0 : width + 10
                 opacity: root.popupVisible ? 1 : 0
                 onDismissRequested: {
                     if (root.notification)

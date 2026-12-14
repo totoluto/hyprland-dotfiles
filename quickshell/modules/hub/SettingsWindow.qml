@@ -1,0 +1,160 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import Quickshell
+import qs.components
+import qs.theme
+import qs.modules.bar
+
+Window {
+    id: root
+    title: "Yozora Settings"
+    color: Colours.surface2
+    width: 880; height: 610
+    minimumWidth: 740; minimumHeight: 560
+    property int section: 0
+    readonly property var categories: ["Appearance", "Clock & media", "Notifications"]
+    readonly property var headings: ["外観", "時計と音楽", "通知"]
+    readonly property var options: [
+        {group: 0, key: "reducedMotion", title: "Reduce motion", note: "Skip widget and workspace transitions."},
+        {group: 0, key: "opaque", title: "Opaque widgets", note: "Use solid surfaces instead of background blur."},
+        {group: 1, key: "seconds", title: "Show seconds", note: "Include seconds in the center clock."},
+        {group: 1, key: "twelveHour", title: "12-hour clock", note: "Use AM and PM instead of 24-hour time."},
+        {group: 1, key: "nowPlaying", title: "Now playing", note: "Show the active track beside the clock."},
+        {group: 2, key: "quiet", title: "Do not disturb", note: "Silence popups without clearing notification history."}
+    ]
+    readonly property string query: search.text.trim().toLowerCase()
+    readonly property var results: options.filter(o => query
+        ? (o.title + " " + o.note + " " + categories[o.group]).toLowerCase().includes(query)
+        : o.group === section)
+    Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
+    Shortcut { sequence: "Escape"; onActivated: search.text ? search.clear() : root.close() }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+        Rectangle {
+            Layout.fillHeight: true
+            Layout.preferredWidth: 225
+            color: Colours.surface1
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 10
+                TokyoText { text: "夜空  Yozora"; font.pixelSize: 22; color: Colours.magenta; font.weight: Font.Bold }
+                TextField {
+                    id: search
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    Layout.topMargin: 14
+                    Layout.bottomMargin: 12
+                    leftPadding: 12
+                    color: Colours.text
+                    placeholderTextColor: "#acb8db"
+                    placeholderText: "Search settings"
+                    background: Rectangle { radius: 12; color: Colours.surface0; border.color: search.activeFocus ? Colours.blue : "transparent" }
+                }
+                Repeater {
+                    model: root.categories
+                    Button {
+                        id: nav
+                        required property int index
+                        required property string modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 44
+                        text: modelData
+                        leftPadding: 12
+                        onClicked: { search.clear(); root.section = index }
+                        contentItem: TokyoText {
+                            text: nav.text
+                            color: root.section === nav.index ? Colours.cyan : Colours.text
+                            horizontalAlignment: Text.AlignLeft
+                            font.pixelSize: 14
+                        }
+                        background: Rectangle {
+                            radius: 12
+                            border.color: nav.visualFocus ? Colours.blue : "transparent"
+                            color: !root.query && root.section === nav.index ? Colours.surface0 : nav.hovered ? Colours.base : "transparent"
+                        }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+                TokyoText { text: "東京   /   Tokyo Night"; color: Colours.blue; font.pixelSize: 13 }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.margins: 30
+            spacing: 14
+            TokyoText { text: root.query ? "検索" : root.headings[root.section]; font.pixelSize: 26; font.weight: Font.Bold; color: Colours.magenta }
+            TokyoText { text: root.query ? "Search results" : root.categories[root.section]; font.pixelSize: 17 }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 182
+                visible: !root.query
+                color: Colours.surface1
+                Image {
+                    anchors.fill: parent
+                    source: "file://" + Quickshell.shellDir + "/../hypr/images/wallpaper.png"
+                    sourceSize.width: 1100
+                    fillMode: Image.PreserveAspectCrop
+                    clip: true
+                }
+                TopIsland {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Clock {}
+                }
+                Rectangle {
+                    width: 218; height: 67; radius: 16
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 24
+                    color: Appearance.opaque ? Colours.surface2 : "#d61b1e2d"
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 3
+                        TokyoText { text: "夜空   /   Yozora"; color: Colours.magenta; font.pixelSize: 15 }
+                        TokyoText { text: Appearance.quiet ? "Do not disturb" : "Notifications on"; font.pixelSize: 13 }
+                    }
+                    Behavior on color { ColorAnimation { duration: Animations.normal } }
+                }
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 8
+                clip: true
+                model: root.results
+                TokyoText { visible: !parent.count; text: "No matching settings"; font.pixelSize: 14 }
+                delegate: Rectangle {
+                    required property var modelData
+                    width: ListView.view.width
+                    height: 76
+                    radius: 14
+                    color: Colours.base
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 15
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            TokyoText { text: modelData.title; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            TokyoText { text: modelData.note; color: "#a9b5d7"; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignLeft }
+                        }
+                        TokyoSwitch {
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.name: modelData.title
+                            Accessible.checked: checked
+                            Accessible.onPressAction: toggled(!checked)
+                            Keys.onSpacePressed: toggled(!checked)
+                            border.color: activeFocus ? Colours.cyan : Colours.muted
+                            checked: Appearance[modelData.key]
+                            onToggled: value => Appearance[modelData.key] = value
+                        }
+                    }
+                }
+            }
+            TokyoText { visible: Appearance.failed; text: "Could not save settings"; color: Colours.red; font.pixelSize: 14 }
+        }
+    }
+}

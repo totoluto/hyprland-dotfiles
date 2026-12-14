@@ -18,9 +18,10 @@ Item {
             Layout.fillWidth: true
 
             TokyoText {
-                text: NotificationService.count + (NotificationService.count === 1 ? " notification" : " notifications")
+                text: NotificationService.count + " saved"
+                visible: NotificationService.count > 0
                 font.pixelSize: 12
-                color: Colours.muted
+                color: "#a1aed3"
             }
 
             Item {
@@ -40,7 +41,7 @@ Item {
                     anchors.centerIn: parent
                     text: "Clear all"
                     font.pixelSize: 11
-                    color: Colours.muted
+                    color: "#a1aed3"
                 }
 
                 HoverHandler {
@@ -101,13 +102,13 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰂛"
                     font.pixelSize: 36
-                    color: Colours.muted
+                    color: "#a1aed3"
                 }
 
                 TokyoText {
                     text: "No notifications"
                     font.pixelSize: 13
-                    color: Colours.muted
+                    color: "#a1aed3"
                 }
             }
         }

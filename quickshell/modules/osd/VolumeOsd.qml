@@ -1,9 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import qs.components
-import qs.config
 import qs.services
 import qs.theme
 
@@ -14,31 +12,7 @@ Scope {
     property bool armed: false
     readonly property bool hasBrightness: Brightness.available
     readonly property int panelBodyWidth: root.hasBrightness ? Metrics.osdBodyWidthDual : Metrics.osdBodyWidthSingle
-    readonly property var mainScreen: selectMainScreen()
-
-    function selectMainScreen() {
-        const screens = Quickshell.screens;
-        if (!screens || screens.length === 0) {
-            return null;
-        }
-
-        if (Settings.mainScreenName.length > 0) {
-            for (let i = 0; i < screens.length; ++i) {
-                if (screens[i].name === Settings.mainScreenName) {
-                    return screens[i];
-                }
-            }
-        }
-
-        for (let i = 0; i < screens.length; ++i) {
-            const monitor = Hyprland.monitorFor(screens[i]);
-            if (monitor && monitor.x === 0 && monitor.y === 0) {
-                return screens[i];
-            }
-        }
-
-        return screens[0];
-    }
+    required property var mainScreen
 
     function reveal() {
         root.shown = true;

@@ -2,6 +2,12 @@
 
 Yozora is a Hyprland desktop configuration for Arch Linux and CachyOS. It includes a Quickshell desktop shell and managed Hyprland, lock-screen, wallpaper, terminal, and theme configuration. It is not a promise of roadmap features.
 
+## Desktop
+
+The three fixed islands group workspaces, time and playing media, and system controls. Click the clock to pick a day and add local reminders or all-day events. The bell opens notification history. Super+D opens the launcher. Escape dismisses the current widget.
+
+Yozora Settings runs separately from the gear or app menu. From this checkout, preview it with `qs -p quickshell/settings.qml`. Search with Ctrl+F. Preferences live in `$XDG_CONFIG_HOME/yozora/appearance.json` (default `~/.config/yozora/appearance.json`). Agenda data is local to the Quickshell instance; it does not sync or fire alarms yet.
+
 ## Install or update
 
 Use an up-to-date Arch/CachyOS system with Git, Python 3, bubblewrap (`bwrap`), and a Lua-capable Hyprland; Hyprland 0.57.2 is the tested version. From a terminal:
@@ -14,7 +20,7 @@ cd hyprland-dotfiles
 ./install.sh
 ```
 
-The default installs configuration only: it does not install packages, enable services, reload Hyprland, or remove existing configuration. Review the dry-run paths and resolve any reported conflict before proceeding. The installer stages and validates a versioned release, preserves managed-file backups, and stops rather than overwriting detected local changes. Put reviewed local files under `~/.config/yozora/overrides/config/` or `~/.config/yozora/overrides/data/`, then run `./install.sh --update`. Quickshell plugins can also be preserved in the config overrides tree.
+The default installs configuration only: it does not install packages, enable services, reload Hyprland, or remove existing configuration. Review the dry-run paths and resolve any reported conflict before proceeding. The installer stages and validates a versioned release, preserves managed-file backups, and stops rather than overwriting detected local changes. Put reviewed local files under `~/.config/yozora/overrides/config/` or `~/.config/yozora/overrides/data/`, then run `./install.sh --update`. The dashboard is retired. Keep personal plugin files outside the managed tree; they are no longer loaded.
 
 `./install.sh --packages` and `./install.sh --services` are separate, explicit opt-ins. They inspect before proposing package installation or service enablement and ask for confirmation. `./install.sh --doctor` reports dependency checks and, from a logged-in Hyprland session, checks session roles. Its Super+D launcher check is explicitly UNVERIFIED when Lua hides the bound command; press Super+D yourself to confirm it opens the launcher. A successful install is not proof that the desktop works: after login, run the doctor and manually verify authentication prompts, notifications and actions, wallpaper on each display, launcher shortcut and app launch, terminal, file manager, clipboard copy/paste, audio, file chooser, and screen sharing. Check the display and font rendering too.
 
