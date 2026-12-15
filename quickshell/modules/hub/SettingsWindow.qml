@@ -14,8 +14,9 @@ Window {
     width: 880; height: 610
     minimumWidth: 740; minimumHeight: 560
     property int section: 0
-    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays"]
-    readonly property var headings: ["外観", "時計と音楽", "通知", "画面"]
+    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays", "CalDAV"]
+    readonly property var headings: ["外観", "時計と音楽", "通知", "画面", "同期"]
+    readonly property bool caldavPage: query ? query.length > 2 && "caldav owncloud accounts sync calendar tasks reminders".includes(query) : section === 4
     readonly property bool displayPage: query ? "displays screens monitor duplicate extend resolution refresh rotation scale projector".includes(query) : section === 3
     IpcHandler {
         target: "settings"
@@ -91,15 +92,17 @@ Window {
             }
         }
         Loader {
-            active: root.displayPage
+            active: root.displayPage || root.caldavPage
             visible: active
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 22
-            sourceComponent: DisplaysPage {}
+            sourceComponent: root.caldavPage ? dav : displays
+            Component { id: dav; CalDavPage {} }
+            Component { id: displays; DisplaysPage {} }
         }
         ColumnLayout {
-            visible: !root.displayPage
+            visible: !root.displayPage && !root.caldavPage
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 30

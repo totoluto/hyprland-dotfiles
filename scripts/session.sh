@@ -12,7 +12,7 @@ packages=(hyprland lua hyprpolkitagent quickshell hyprpaper hyprlock hyprpicker 
   pipewire wireplumber networkmanager bluez bluez-utils
   xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk qt5-wayland qt6-wayland
   fontconfig ttf-dejavu noto-fonts-cjk ttf-jetbrains-mono-nerd
-  pacman-contrib fastfetch git python zsh jq procps-ng sudo)
+  pacman-contrib fastfetch git python python-icalendar python-recurring-ical-events libsecret zenity zsh jq procps-ng sudo)
 
 command_ok() { command -v "$1" >/dev/null 2>&1; }
 confirm() { local answer; read -r -p "$1 [y/N] " answer && [[ $answer == [yY] || $answer == [yY][eE][sS] ]]; }
@@ -97,6 +97,12 @@ font_covers() {
   fc-list -f '%{family}\n' "$1:charset=$2" | tr ',' '\n' | grep -Fxi -- "$1" >/dev/null
 }
 
+check_commands 'Calendar credentials' secret-tool zenity
+if python3 -B -c 'import icalendar, recurring_ical_events' >/dev/null 2>&1; then
+  report OK 'CalDAV' 'Calendar and recurrence support installed'
+else
+  report UNVERIFIED 'CalDAV' 'Local agenda only' 'Install python-icalendar and python-recurring-ical-events for sync.'
+fi
 check_commands Terminal kitty
 check_commands 'File manager' nautilus
 check_commands Clipboard wl-copy wl-paste

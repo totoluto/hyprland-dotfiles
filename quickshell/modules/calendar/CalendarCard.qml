@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.components
+import qs.services
 import qs.theme
 
 Rectangle {
@@ -317,6 +318,12 @@ Rectangle {
                                     border.color: Colours.blue
                                     color: daySlot.chosen ? Colours.blue : hover.hovered ? Colours.surface0 : "transparent"
 
+                                    Rectangle {
+                                        anchors.horizontalCenter: parent.horizontalCenter; y: 24
+                                        width: 4; height: 4; radius: 2
+                                        visible: Agenda.onDate(Agenda.key(daySlot.dateValue)).length > 0
+                                        color: daySlot.chosen ? Colours.base : Colours.magenta
+                                    }
                                     TokyoText {
                                         anchors.centerIn: parent
                                         text: daySlot.modelData.day

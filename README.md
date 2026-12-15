@@ -4,13 +4,23 @@ Yozora is a Hyprland desktop configuration for Arch Linux and CachyOS. It includ
 
 ## Desktop
 
-The three fixed islands group workspaces, time and playing media, and system controls. Click the clock to pick a day and add local reminders or all-day events. The bell opens notification history. Super+D opens the launcher. Escape dismisses the current widget.
+The three fixed islands group workspaces, time and playing media, and system controls. Click the clock to pick a date, then open Calendar or Reminders. Switch between Month, Week and Day; click a time slot to add an event. Ctrl+N creates an entry, Ctrl+T returns to today. Leave reminder dates empty for Inbox. The bell opens notification history. Super+D opens the launcher. Escape dismisses the current widget.
 
 Press **Super+P** or click the monitor icon to duplicate, extend or use just the destination. A new screen triggers a prompt, not automatic sharing. Duplicate shows everything on the source. Choose **Keep changes** within 15 seconds or the layout rolls back.
 
 **Super+I → Displays** opens arrangement, identification, mode, rotation, scale and island placement. Drag screens to snap their edges. Islands require 960 × 640 logical pixels; this never disables a screen. Confirmed extended layouts are remembered in `$XDG_CONFIG_HOME/yozora/displays.json` (default `~/.config/yozora/displays.json`). With external screens attached, closing the lid switches to external displays first. Opening it restores the extended layout. System suspend policy is unchanged. These controls require the running Yozora shell and Lua Hyprland; add the two bindings manually if you maintain your own config.
 
-Yozora Settings runs separately from the gear or app menu. From this checkout, preview it with `qs -p quickshell/settings.qml`. Search with Ctrl+F. Preferences live in `$XDG_CONFIG_HOME/yozora/appearance.json` (default `~/.config/yozora/appearance.json`). Agenda data is local to the Quickshell instance; it does not sync or fire alarms yet.
+Yozora Settings runs separately from the gear or app menu. From this checkout, preview it with `qs -p quickshell/settings.qml`. Search with Ctrl+F. Preferences live in `$XDG_CONFIG_HOME/yozora/appearance.json` (default `~/.config/yozora/appearance.json`).
+
+### Calendar and reminders
+
+Local entries stay local. The first shell launch imports the previous `agenda.json` without modifying it. Calendar state, including cached remote data, lives in `$XDG_STATE_HOME/yozora/calendar.json` (default `~/.local/state/yozora/`). It is user-private, not encrypted.
+
+In **Settings → CalDAV**, enter one direct HTTPS DAV endpoint (for example `https://cloud.example.org/remote.php/dav/`) and username. Connect opens a separate password prompt. Use an app password with HTTP Basic authentication. Sync needs `python-icalendar`, `python-recurring-ical-events`, `zenity`, `libsecret` and an unlocked Secret Service keyring. There are no redirects or OAuth login flows.
+
+Available event calendars and task lists sync automatically. Choose a writable destination when creating an entry; the default is local. The running shell checks every five minutes and after changes. Use **Sync now** to retry. Pending edits survive restart. Conflicts remain in Settings until you choose **Keep local** or **Use server**. Disconnect removes the local account cache and stored credential, not server data. Resolve pending changes first.
+
+The editor supports single-day events, notes, dated or undated tasks and completion. Complex items including recurring meetings are read-only. Recurring events expand around the selected date. This is not an alarm service.
 
 ## Install or update
 

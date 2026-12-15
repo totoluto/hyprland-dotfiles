@@ -10,6 +10,7 @@ ComboBox {
     background: TokyoField { control: controlBox }
     contentItem: TokyoText {
         text: controlBox.displayText
+        textFormat: Text.PlainText
         font.pixelSize: 13
         horizontalAlignment: Text.AlignLeft
         elide: Text.ElideRight
@@ -36,6 +37,7 @@ ComboBox {
         highlighted: controlBox.highlightedIndex === index
         contentItem: TokyoText {
             text: option.text
+            textFormat: Text.PlainText
             font.pixelSize: 13
             horizontalAlignment: Text.AlignLeft
             elide: Text.ElideRight

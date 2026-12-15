@@ -15,7 +15,7 @@ Item {
     function closeUpdates() { updates.closePopup() }
 
     function originX(name) {
-        const button = { Today: clock, Reminders: clock, Media: track.visible ? track : clock,
+        const button = { Today: clock, Media: track.visible ? track : clock,
                          Displays: displays, Notifications: bell, Performance: performanceButton, Sound: sound,
                          Bluetooth: bluetooth, Network: network, Updates: updates }[name]
         if (!button) return width / 2

@@ -33,7 +33,7 @@ Scope {
     readonly property var primaryBar: bars.instances.find(w => w.modelData === mainScreen)?.barItem ?? null
     readonly property string settingsPath: Quickshell.shellDir + "/settings.qml"
 
-    Component.onCompleted: { Displays.shell = true; Displays.refresh() }
+    Component.onCompleted: { Agenda.start(); Displays.shell = true; Displays.refresh() }
     function closeUpdates(except = null) {
         for (const win of bars.instances) if (win.modelData !== except) win.barItem.closeUpdates()
     }
@@ -44,14 +44,13 @@ Scope {
         promptTimer.stop()
         if (name === "Displays") Displays.refresh()
         pendingPowerAction = ""
-        if (name === "Today" && page !== "Reminders") today.reset()
+        if (name === "Today") { today.reset(); Agenda.request("list") }
         page = name
         if (name === "Apps") apps.reset()
         if (name === "Media") media.selectBestPlayer()
         Qt.callLater(() => {
             if (page !== name) return
             if (name === "Apps") apps.focusSearch()
-            else if (name === "Reminders") reminders.focusInput()
             else panel.contentItem.forceActiveFocus()
         })
     }
@@ -135,10 +134,18 @@ Scope {
         target: "activity"
         function toggle(): void { root.toggle("Today") }
         function notifications(): void { root.show("Notifications") }
-        function reminders(): void { root.show("Reminders") }
+        function reminders(): void { root.openCalendar(true) }
+        function calendar(): void { root.openCalendar(false) }
         function hide(): void { root.hide() }
     }
 
+    function openCalendar(tasks) {
+        hide()
+        closeUpdates()
+        Agenda.request("list")
+        calendarWindow.openView(tasks)
+    }
+    CalendarWindow { id: calendarWindow }
     NotificationPopup {
         targetScreen: root.mainScreen
         originX: root.primaryBar?.originX("Notifications") ?? 0
@@ -284,12 +291,7 @@ Scope {
             Widget {
                 name: "Today"; kanji: "今日"
                 implicitWidth: 710; implicitHeight: 450
-                TodayTab { id: today; anchors.fill: parent; onOpenReminders: root.show("Reminders", root.widgetScreen) }
-            }
-            Widget {
-                name: "Reminders"; kanji: "予定"
-                implicitWidth: 470; implicitHeight: 440
-                Reminders { id: reminders; anchors.fill: parent; onBack: root.show("Today", root.widgetScreen) }
+                TodayTab { id: today; anchors.fill: parent; onOpenCalendar: tasks => root.openCalendar(tasks) }
             }
             Widget {
                 name: "Media"; kanji: "音楽"

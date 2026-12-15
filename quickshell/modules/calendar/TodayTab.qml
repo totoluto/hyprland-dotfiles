@@ -6,7 +6,7 @@ import qs.theme
 
 RowLayout {
     id: root
-    signal openReminders()
+    signal openCalendar(bool tasks)
     function reset() { calendar.resetToToday() }
     spacing: 16
     CalendarCard {
@@ -30,7 +30,7 @@ RowLayout {
             delegate: TokyoText {
                 required property var modelData
                 width: ListView.view.width
-                text: (modelData.event ? "●  " : "○  ") + modelData.title
+                text: (modelData.time ? modelData.time + "  " : "") + (modelData.event ? "●  " : "○  ") + modelData.title
                 textFormat: Text.PlainText
                 color: modelData.event ? Colours.blue : Colours.text
                 horizontalAlignment: Text.AlignLeft
@@ -44,6 +44,10 @@ RowLayout {
                 font.pixelSize: 14
             }
         }
-        CalendarButton { text: "Reminders & events   →"; onClicked: root.openReminders() }
+        TokyoText { visible: !!Agenda.error; text: Agenda.error; font.pixelSize: 12; color: Colours.red; Layout.fillWidth: true; wrapMode: Text.Wrap }
+        RowLayout {
+            TokyoButton { text: "Calendar"; highlighted: true; onClicked: root.openCalendar(false) }
+            TokyoButton { text: "Reminders"; onClicked: root.openCalendar(true) }
+        }
     }
 }
