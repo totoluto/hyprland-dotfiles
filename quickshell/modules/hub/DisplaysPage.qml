@@ -18,10 +18,11 @@ ColumnLayout {
     readonly property bool closed: !!output?.internal && Displays.state.closed
     readonly property var boxes: draft.map(m => Object.assign({}, m, Displays.dimensions(m)))
     readonly property var active: boxes.filter(m => !m.disabled && !m.mirror)
-    readonly property real minX: Math.min(0, ...active.map(m => m.x))
-    readonly property real minY: Math.min(0, ...active.map(m => m.y))
-    readonly property real factor: Math.min((map.width - 28) / (Math.max(1, ...active.map(m => m.x + m.width)) - minX),
-                                            (map.height - 24) / (Math.max(1, ...active.map(m => m.y + m.height)) - minY))
+    readonly property real minX: active.length ? Math.min(...active.map(m => m.x)) : 0
+    readonly property real minY: active.length ? Math.min(...active.map(m => m.y)) : 0
+    readonly property real spanX: Math.max(1, ...active.map(m => m.x + m.width - minX))
+    readonly property real spanY: Math.max(1, ...active.map(m => m.y + m.height - minY))
+    readonly property real factor: Math.min((map.width - 28) / spanX, (map.height - 24) / spanY)
 
     component IslandOption: CheckBox {
         id: option
@@ -52,9 +53,9 @@ ColumnLayout {
     function place(x, y) {
         const box = boxes[selected]
         const snap = 14 / factor
+        const others = active.filter(m => m.name !== box.name)
         let dx = snap, dy = snap
-        for (const other of active) {
-            if (other.name === box.name) continue
+        for (const other of others) {
             for (const edge of [other.x - box.width, other.x, other.x + other.width, other.x + other.width - box.width]) {
                 if (Math.abs(edge - x) < Math.abs(dx)) dx = edge - x
             }
@@ -62,7 +63,22 @@ ColumnLayout {
                 if (Math.abs(edge - y) < Math.abs(dy)) dy = edge - y
             }
         }
-        edit({x: Math.round(x + (dx === snap ? 0 : dx)), y: Math.round(y + (dy === snap ? 0 : dy))})
+        x = Math.round(x + (dx === snap ? 0 : dx))
+        y = Math.round(y + (dy === snap ? 0 : dy))
+        const free = (a, b) => others.every(m => a >= m.x + m.width || a + box.width <= m.x
+                                             || b >= m.y + m.height || b + box.height <= m.y)
+        if (free(x, y)) { edit({x, y}); return }
+        let best = Infinity, position
+        for (const m of others) {
+            for (const [a, b] of [[m.x - box.width, y], [m.x + m.width, y], [x, m.y - box.height], [x, m.y + m.height]]) {
+                const distance = Math.abs(a - x) + Math.abs(b - y)
+                if (distance < best && free(a, b)) {
+                    best = distance
+                    position = {x: a, y: b}
+                }
+            }
+        }
+        edit(position)
     }
     Component.onCompleted: { Displays.editing = true; reset(); Displays.refresh() }
     Component.onDestruction: Displays.editing = false
@@ -102,8 +118,8 @@ ColumnLayout {
                         required property int index
                         required property var modelData
                         visible: !modelData.disabled && !modelData.mirror
-                        x: 14 + (modelData.x - root.minX) * root.factor + drag.translation.x
-                        y: 12 + (modelData.y - root.minY) * root.factor + drag.translation.y
+                        x: (map.width - root.spanX * root.factor) / 2 + (modelData.x - root.minX) * root.factor + drag.activeTranslation.x
+                        y: (map.height - root.spanY * root.factor) / 2 + (modelData.y - root.minY) * root.factor + drag.activeTranslation.y
                         width: modelData.width * root.factor
                         height: modelData.height * root.factor
                         radius: 5
@@ -123,7 +139,8 @@ ColumnLayout {
                             yAxis.enabled: true
                             onActiveChanged: {
                                 if (active) root.selected = tile.index
-                                else root.place(tile.modelData.x + translation.x / root.factor, tile.modelData.y + translation.y / root.factor)
+                                else root.place(tile.modelData.x + persistentTranslation.x / root.factor,
+                                                tile.modelData.y + persistentTranslation.y / root.factor)
                             }
                         }
                     }
