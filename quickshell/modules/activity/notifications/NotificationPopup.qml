@@ -14,6 +14,7 @@ Scope {
     property bool windowVisible: false
     property bool popupVisible: false
     property bool suppressed: false
+    onSuppressedChanged: if (suppressed && windowVisible) hidePopup()
 
     function timeoutFor(item) {
         if (item && item.expireTimeout > 0) {
@@ -38,6 +39,7 @@ Scope {
         root.notification = item;
         root.windowVisible = true;
         Qt.callLater(function() {
+            if (root.suppressed || root.notification !== item) return
             root.popupVisible = true;
             hideTimer.interval = root.timeoutFor(item);
             hideTimer.restart();
@@ -51,6 +53,9 @@ Scope {
     }
 
     Connections {
+        function onRemindersChanged() {
+            if (root.notification?.token && !NotificationService.reminders.some(a => a.token === root.notification.token && a.rev === root.notification.rev)) root.hidePopup()
+        }
         function onReceived(notification) {
             root.showNotification(notification);
         }

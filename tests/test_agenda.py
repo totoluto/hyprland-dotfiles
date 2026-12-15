@@ -23,6 +23,41 @@ class AgendaTests(unittest.TestCase):
         self.addCleanup(paths.stop)
         self.task = dict(day='', title='Buy milk', event=False, done=False)
 
+    def test_alerts_restart_snooze_and_complete(self):
+        day = '2026-12-15'
+        def poll(clock, **req):
+            with patch.object(agenda, 'alert_time', return_value=int(agenda.datetime.fromisoformat(day+'T'+clock).timestamp())):
+                return agenda.handle(dict(action='alerts') | req)['alerts']
+        for row in [self.task, dict(self.task, day=day), dict(self.task, day=day, event=True),
+                    dict(self.task, day=day, event=True, time='09:20'), dict(self.task, day=day, time='09:20')]:
+            agenda.handle(dict(action='save', entry=row))
+        self.assertEqual(poll('08:49'), [])
+        event, = poll('08:50')
+        self.assertTrue(event['fresh'])
+        self.assertFalse(poll('08:51')[0]['fresh'])
+        self.assertFalse(poll('08:51', action='snooze', tokens=[event['token']], minutes=10))
+        self.assertEqual(len(poll('09:00')), 2)
+        self.assertEqual(sum(a['fresh'] for a in poll('09:01')), 1)
+        active = poll('09:20')
+        self.assertEqual(len(active), 4)
+        task = next(a for a in active if a['canComplete'] and a['time'])
+        after = poll('09:20', action='complete', tokens=[task['token']], rev=task['rev'])
+        self.assertEqual(len(after), 3)
+        self.assertEqual(sum(bool(i.get('done')) for i in agenda.handle(dict(action='list'))['items']), 1)
+        self.assertFalse(poll('09:21', action='dismiss', tokens=[a['token'] for a in after]))
+        self.assertFalse(poll('09:22'))
+
+    def test_stale_alert_cannot_complete_edited_task(self):
+        row = dict(self.task, day='2020-01-01')
+        item, = agenda.handle(dict(action='save', entry=row))['items']
+        alert, = agenda.handle(dict(action='alerts'))['alerts']
+        agenda.handle(dict(action='save', id=item['id'], rev=item['rev'], entry=dict(row, title='Edited')))
+        with self.assertRaises(Problem):
+            agenda.handle(dict(action='complete', tokens=[alert['token']], rev=alert['rev']))
+        updated, = agenda.handle(dict(action='alerts'))['alerts']
+        self.assertEqual(updated['title'], 'Edited')
+        self.assertFalse(updated['fresh'])
+
     def test_legacy_once_and_stale_edit(self):
         path = self.root/'agenda.json'
         original = json.dumps(dict(entries=[self.task, self.task]))

@@ -28,7 +28,9 @@ In **Settings → CalDAV**, enter one direct HTTPS DAV endpoint (for example `ht
 
 Available event calendars and task lists sync automatically. Choose a writable destination when creating an entry; the default is local. The running shell checks every five minutes and after changes. Use **Sync now** to retry. Pending edits survive restart. Conflicts remain in Settings until you choose **Keep local** or **Use server**. Disconnect removes the local account cache and stored credential, not server data. Resolve pending changes first.
 
-The editor supports single-day events, notes, dated or undated tasks and completion. Complex items including recurring meetings are read-only. Recurring events expand around the selected date. This is not an alarm service.
+The editor supports single-day events, notes, dated or undated tasks and completion. Complex items including recurring meetings are read-only. Recurring events expand around the selected date. While Yozora runs, timed events notify 30 minutes before the start and timed reminders at their due time. All-day events and date-only reminders notify at 09:00 local time. Undated tasks do not notify. Missed tasks surface as overdue; past event starts are not replayed. These are local rules, not server alarm settings.
+
+Use the popup or bell history to snooze for **10 minutes** or **1 hour**, or **Complete** an editable task. Dismissing an alert does not complete the task. Do Not Disturb keeps alerts in history without popups. Active alerts return silently after restart. The shell does not wake a sleeping device.
 
 ## Install or update
 

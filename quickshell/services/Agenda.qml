@@ -37,6 +37,10 @@ Singleton {
         request("save", {id: item.id, rev: item.rev, entry: {title: item.title, day: item.day, time: item.time || "",
             notes: item.notes || "", event: false, done: !item.done}})
     }
+    function completedFromAlert() {
+        refresh.restart()
+        if (state.account) upload.restart()
+    }
     function start() {
         shell = true
         request("import", {path: Quickshell.statePath("agenda.json")})

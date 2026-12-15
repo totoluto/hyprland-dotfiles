@@ -83,7 +83,7 @@ def decode(item, anchor):
         locked = recurring or any(k in part for k in ('ATTENDEE', 'ORGANIZER', 'DURATION')) or (not event and 'DTSTART' in part) or (end and end[:10] != day and clock)
         rows.append(dict(title=str(part.get('SUMMARY', 'Untitled')), notes=str(part.get('DESCRIPTION', '')),
                          day=day, time=clock, end=end[11:], until=until, event=event,
-                         done=part.get('STATUS') == 'COMPLETED', locked=bool(locked or until != day)))
+                         cancelled=part.get('STATUS') == 'CANCELLED', done=part.get('STATUS') == 'COMPLETED', locked=bool(locked or until != day)))
     return rows
 
 
@@ -222,6 +222,67 @@ def persist(state):
     os.replace(out.name, STORE)
 
 
+def alert_time():
+    return int(datetime.now().timestamp())
+
+
+def alerts(state, req):
+    now = alert_time()
+    today = date.fromtimestamp(now)
+    previous = state.get('alerts', {})
+    # Missing = new, zero = dismissed, negative = active, positive = snoozed until.
+    kept = {}
+    active = []
+    action = req['action']
+    targets = set(req.get('tokens', []))
+    if action in ('complete', 'snooze') and len(targets) != 1:
+        raise Problem('Select one current alert.')
+    for key, item in state['objects'].items():
+        if item.get('op') == 'delete' or 'conflict' in item:
+            continue
+        for row in decode(item, today):
+            if not row['day'] or row.get('done') or row.get('cancelled'):
+                continue
+            clock = row.get('time', '')
+            start = int(datetime.fromisoformat(row['day'] + 'T' + (clock or '09:00')).timestamp())
+            due = start - 1800 if row['event'] and clock else start
+            token = revision([key, row['day'], clock])
+            marker = previous.get(token)
+            if marker is None and (now < due or (row['event'] and now >= start + 60)):
+                continue
+            if marker is not None and marker <= 0 and row['event'] and row['day'] < today.isoformat():
+                continue
+            can_complete = not (row['event'] or row.get('locked')) and (
+                not item['collection'] or state['lists'].get(item['collection'], {}).get('edit', False))
+            if token in targets and marker is not None and marker < 0:
+                targets.remove(token)
+                if action == 'dismiss':
+                    marker = 0
+                elif action == 'snooze':
+                    if req['minutes'] not in (10, 60):
+                        raise Problem('Invalid snooze duration.')
+                    marker = now + req['minutes'] * 60
+                elif action == 'complete':
+                    if not can_complete:
+                        raise Problem('This reminder is read-only.')
+                    change(state, dict(action='save', id=key, rev=req['rev'], entry=dict(row, done=True)))
+                    continue
+            fresh = marker is None or 0 < marker <= now
+            if fresh:
+                marker = -now
+            kept[token] = marker
+            if marker < 0:
+                active.append(dict(token=token, rev=revision(item), title=row['title'], event=row['event'],
+                                   day=row['day'], time=clock, start=start, fresh=fresh, fired=-marker,
+                                   canComplete=bool(can_complete)))
+    if targets and action != 'dismiss':
+        raise Problem('Alert changed. Check your calendar.')
+    if kept != previous or action == 'complete':
+        state['alerts'] = kept
+        persist(state)
+    return dict(alerts=sorted(active, key=lambda a: -a['fired']))
+
+
 def handle(req):
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     action = req['action']
@@ -229,6 +290,8 @@ def handle(req):
         if action != 'list':
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         state: dict = json.loads(STORE.read_text()) if STORE.exists() else dict(objects={}, lists={})
+        if action in ('alerts', 'snooze', 'dismiss', 'complete'):
+            return alerts(state, req)
         if action == 'import' and not state.get('imported'):
             path = Path(req['path'])
             if path.exists():

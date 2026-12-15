@@ -93,6 +93,7 @@ Rectangle {
 
                 TokyoText {
                     text: root.notification ? (root.notification.summary || "") : ""
+                    textFormat: Text.PlainText
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
                     horizontalAlignment: Text.AlignLeft
@@ -134,7 +135,7 @@ Rectangle {
             text: root.notification ? root.notification.body : ""
             textFormat: Text.PlainText
             font.pixelSize: 12
-            color: Colours.muted
+            color: root.notification?.token ? Colours.text : Colours.muted
             horizontalAlignment: Text.AlignLeft
             wrapMode: Text.Wrap
             maximumLineCount: root.popup ? 3 : 6
@@ -147,41 +148,20 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 6
 
+            TokyoText {
+                visible: !!root.notification?.token
+                text: "Snooze"; font.pixelSize: 12; color: Colours.cyan
+            }
             Repeater {
                 model: root.notification ? root.notification.actions : []
 
-                Rectangle {
+                TokyoButton {
                     required property var modelData
-
-                    implicitWidth: actionLabel.implicitWidth + 18
-                    implicitHeight: 28
-                    radius: 9
-                    color: actionHover.hovered ? Colours.surface2 : "transparent"
-                    border.width: 1
-                    border.color: Colours.surface2
-
-                    TokyoText {
-                        id: actionLabel
-
-                        anchors.centerIn: parent
-                        text: modelData ? modelData.text : ""
-                        font.pixelSize: 11
-                    }
-
-                    HoverHandler {
-                        id: actionHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: {
-                            if (modelData) {
-                                root.actionRequested(modelData);
-                            }
-                        }
-                    }
-
+                    text: modelData?.text || ""
+                    horizontalPadding: 9
+                    highlighted: !!root.notification?.token && text === "Complete"
+                    Accessible.name: root.notification?.token && !highlighted ? "Snooze " + text : text
+                    onClicked: if (modelData) root.actionRequested(modelData)
                 }
 
             }

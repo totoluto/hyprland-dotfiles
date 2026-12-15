@@ -58,6 +58,10 @@ Item {
 
         }
 
+        TokyoText {
+            visible: !!NotificationService.failure; text: NotificationService.failure
+            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Colours.orange; font.pixelSize: 13
+        }
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
