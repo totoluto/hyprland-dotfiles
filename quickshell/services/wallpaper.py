@@ -1,6 +1,5 @@
 """Keep wallpaper choices separate from the user's Hyprpaper rules."""
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,11 +7,12 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.parse import unquote, urlsplit
 
 if __package__:
+    from .image_import import import_image
     from .displays import monitors, active, run, save
 else:
+    from image_import import import_image
     from displays import monitors, active, run, save
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')
@@ -26,30 +26,6 @@ def picture(name):
     if isinstance(name, str) and Path(name).name == name and name.endswith('.png') and (GALLERY/name).is_file():
         return GALLERY/name
     return DEFAULT
-
-
-def import_image(url):
-    from PIL import Image, ImageOps
-    link = urlsplit(url)
-    if link.scheme != 'file' or link.netloc not in ('', 'localhost'):
-        raise ValueError('Choose a local image.')
-    path = Path(unquote(link.path))
-    if not path.is_file():
-        raise ValueError('Image not found.')
-    if path.stat().st_size > 64 * 1024 * 1024:
-        raise ValueError('Select an image smaller than 64 MiB.')
-    GALLERY.mkdir(exist_ok=True)
-    with Image.open(path, formats=['JPEG', 'PNG', 'WEBP']) as image:
-        if image.width * image.height > 48000000:
-            raise ValueError('Choose an image below 48 megapixels.')
-        with tempfile.NamedTemporaryFile(dir=GALLERY) as out:
-            ImageOps.exif_transpose(image).convert('RGB').save(out, 'PNG')
-            out.seek(0)
-            name = hashlib.file_digest(out.file, 'sha256').hexdigest() + '.png'
-            out.seek(0)
-            if not (GALLERY/name).exists():
-                os.link(out.name, GALLERY/name)
-    return name
 
 
 def selected(prefs, identity):
@@ -96,7 +72,7 @@ def handle(action, target='default', value=''):
     if action == 'import':
         from PIL import Image
         try:
-            value = import_image(value)
+            value = import_image(value, GALLERY)
         except Image.DecompressionBombError as error:
             raise ValueError('Choose an image below 48 megapixels.') from error
     if action in ('apply', 'reset', 'restore'):
