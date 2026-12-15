@@ -106,7 +106,8 @@ def lock():
             if active(m):
                 image = selected(prefs, m['identity'])
                 backgrounds.append(template[start:end].replace('monitor =', 'monitor = ' + m['name'])
-                                   .replace('~/.config/hypr/images/wallpaper.png', str(image)))
+                                   .replace('~/.config/hypr/images/wallpaper.png', str(DEFAULT))
+                                   .replace(str(DEFAULT), str(image)))
         if backgrounds and prefs and '# Yozora lock' in template:
             with tempfile.NamedTemporaryFile(mode='w', dir=os.environ['XDG_RUNTIME_DIR'], delete=False) as file:
                 file.write(template[:start] + '\n'.join(backgrounds) + template[end:])

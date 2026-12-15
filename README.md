@@ -14,11 +14,11 @@ Yozora Settings runs separately from the gear or app menu. From this checkout, p
 
 ### Personalization
 
-- **Settings → Terminal**: preview the bundled Fastfetch logo, import a PNG/JPEG/WebP, search installed built-in logos or hide the logo. **Apply** changes future Fastfetch runs. Image logos use Kitty graphics; the preview shows simplified system details and monochrome ASCII. Local PNG copies live under `fastfetch/logos` in your config directory. Only the recognized Yozora logo block in `fastfetch/config.jsonc` is replaced. If an installer update flags that file as modified, use **Restore default → Apply** first. This does not change shell startup files.
+- **Settings → Terminal**: preview the bundled Fastfetch logo, import a PNG/JPEG/WebP, search installed built-in logos or hide the logo. **Apply** changes future Fastfetch runs. Image logos use Kitty graphics; the preview shows simplified system details and monochrome ASCII. Local PNG copies live under `fastfetch/logos` in your config directory. Only the recognized Yozora logo block in `fastfetch/config.jsonc` is replaced. The updater preserves personalized Fastfetch configurations. This does not change shell startup files.
 
 - **Settings → Wallpaper**: import PNG, JPEG or WebP with `python-pillow`. Select **All displays** to change the shared default, or pick one output and **Apply**. **Use default** clears its override. The gallery stores local PNG copies in `$XDG_CONFIG_HOME/yozora/wallpapers` (normally `~/.config/yozora/wallpapers`). Hyprpaper must be running. Super+L and the shell lock action use these preferences without changing idle or sleep policy.
-- **Settings → Shortcuts**: click an action’s keys, choose modifiers and press the final key. Use the modifier buttons rather than firing a global shortcut. Escape cancels. Changes reload Hyprland. The editor checks named bindings and stores overrides in `yozora/shortcuts.tsv`, not the Lua file. Keycode bindings and application shortcuts may still conflict. The legacy config does not support editing. To opt in a personal Lua binding, replace its `hl.bind` call, e.g. `require("yozora.shortcuts")("Editor", "SUPER + G", hl.dsp.exec_cmd("kate"))`. Use a unique action name. Do not add a second copy of an existing binding.
-- **SDDM** is separate from the installer. Preview the Qt 6 theme from this checkout with `sddm-greeter-qt6 --test-mode --theme "$PWD/sddm/yozora"`. It uses only the bundled Fuji image. Test mode does not validate authentication or launch a real desktop session.
+- **Settings → Shortcuts**: click an action’s keys, choose modifiers and press the final key. Use the modifier buttons rather than firing a global shortcut. Escape cancels. Changes reload Hyprland. The editor checks named bindings and stores overrides in `yozora/shortcuts.tsv`, not the Lua file. Keycode bindings and application shortcuts may still conflict. To opt in a personal Lua binding, replace its `hl.bind` call, e.g. `require("yozora.shortcuts")("Editor", "SUPER + G", hl.dsp.exec_cmd("kate"))`. Use a unique action name. Do not add a second copy of an existing binding.
+- **SDDM** is an explicit installer opt-in. Preview the Qt 6 theme from this checkout with `sddm-greeter-qt6 --test-mode --theme "$PWD/sddm/yozora"`. It uses only the bundled Fuji image. Test mode does not validate authentication or launch a real desktop session.
 
 ### Calendar and reminders
 
@@ -32,32 +32,55 @@ The editor supports single-day events, notes, dated or undated tasks and complet
 
 Use the popup or bell history to snooze for **10 minutes** or **1 hour**, or **Complete** an editable task. Dismissing an alert does not complete the task. Do Not Disturb keeps alerts in history without popups. Active alerts return silently after restart. The shell does not wake a sleeping device.
 
-## Install or update
+## Standalone installation
 
-Use an up-to-date Arch/CachyOS system with Git, Python 3, bubblewrap (`bwrap`), and a Lua-capable Hyprland; Hyprland 0.57.2 is the tested version. From a terminal:
+Use a current Arch Linux or CachyOS system with Python 3.11+, pacman, systemd and a regular account with sudo access. The **yozora** asset on [GitHub Releases](https://github.com/totoluto/hyprland-dotfiles/releases) contains the desktop and its installer. No clone, Git, AUR helper or persistent connection to a checkout is required. Download the executable and its checksum from the same trusted release. Review the dry run first, then run the installation from a TTY outside Hyprland:
 
 ```sh
-git clone https://github.com/totoluto/hyprland-dotfiles.git
-cd hyprland-dotfiles
-./install.sh --packages
-./install.sh --dry-run
-./install.sh
+sha256sum -c yozora.sha256
+chmod +x yozora
+./yozora install --dry-run
+./yozora install
 ```
 
-The default installs configuration only: it does not install packages, enable services, reload Hyprland, or remove existing configuration. Review the dry-run paths and resolve any reported conflict before proceeding. The installer stages and validates a versioned release, preserves managed-file backups, and stops rather than overwriting detected local changes. Put reviewed local files under `~/.config/yozora/overrides/config/` or `~/.config/yozora/overrides/data/`, then run `./install.sh --update`. The dashboard is retired. Keep personal plugin files outside the managed tree; they are no longer loaded.
+The CLI checks dependencies including Hyprland, Quickshell, portals, fonts, audio, calendar and image support. It asks before `sudo pacman -S --needed` and before enabling NetworkManager and Bluetooth. Review pacman's own transaction. Update your system first if the package databases are stale. An existing alternative network manager is not replaced. The Lua session starts Hyprpaper and the authentication agent. The default keyboard is Swiss German (`ch`, `de_nodeadkeys`); review it before logging in.
 
-`./install.sh --packages` and `./install.sh --services` are separate, explicit opt-ins. They inspect before proposing package installation or service enablement and ask for confirmation. `./install.sh --doctor` reports dependency checks and, from a logged-in Hyprland session, checks session roles. Its Super+D launcher check is explicitly UNVERIFIED when Lua hides the bound command; press Super+D yourself to confirm it opens the launcher. A successful install is not proof that the desktop works: after login, run the doctor and manually verify authentication prompts, notifications and actions, wallpaper on each display, launcher shortcut and app launch, terminal, file manager, clipboard copy/paste, audio, file chooser, and screen sharing. Check the display and font rendering too.
+Optional flags on install or update:
 
-## Existing Hyprland configurations
+- `--zsh` adds only an interactive Kitty Fastfetch hook to `~/.zshrc`. It does not change your login shell or replace your prompt.
+- `--sddm` installs the bundled theme and enables SDDM for the next boot with separate approval. It never restarts your active display manager or replaces an enabled alternative. Check for conflicting theme settings in `/etc/sddm.conf`. Keep a TTY available when testing login. Numbered backups are kept alongside replaced system files.
 
-The shipped baseline is Lua (`hypr/hyprland.lua`); it selects the Swiss German keyboard layout (`ch`, `de_nodeadkeys`). Check that keyboard change before logging in, especially if you rely on a different layout.
+## Updates and checks
 
-For a clean setup, the installer manages `~/.config/hypr/hyprland.lua`. For an existing Lua config, `./install.sh --keep-lua --dry-run` previews keeping that file and installing the separate `~/.config/hypr/yozora/baseline.lua`. After install, review the baseline for overlapping settings and startup commands; only then manually add `require("yozora.baseline")` to your personal Lua config if appropriate. The baseline is not merged into your config automatically.
+The installed executable is `~/.local/bin/yozora`. Add that directory to PATH or use the full path. Run `doctor` after logging in; it distinguishes missing dependencies from session checks that need a logged-in desktop. Manually verify authentication, screen sharing, clipboard and audio.
 
-If you have a legacy `hyprland.conf`, mixed Lua and `.conf` configuration, a symlinked config, or a custom launch path, inspect and back up your setup yourself first. Do not delete or replace either config to make installation pass. The installer refuses an existing legacy `.conf` and custom launch paths; for mixed configurations, manually decide which settings to adopt into Lua and resolve the conflict before installing. Keep original files and symlink targets intact until you have logged in and verified the result.
+```sh
+yozora version
+yozora doctor
+yozora update --dry-run
+yozora update
+yozora update --file ~/Downloads/yozora
+yozora update --bundled --dry-run
+```
 
-## Update and recovery
+Online updates download the latest stable release, check the asset SHA-256 against GitHub metadata and match its version with the release tag. This trusts the GitHub repository and release account; it is not an independent signature. `--file` runs the supplied installer, including for dry runs: **only use trusted, verified releases**. `--bundled` reapplies the running executable's release without fetching. Local deployment needs no network if all system dependencies are already present. Release files do not include Arch packages. Downgrades are refused.
 
-Fetch/review the repository changes, then preview and apply with `./install.sh --dry-run` and `./install.sh --update`. Releases use migration version 1; the installer checks compatibility with its recorded version and XDG paths. Keep the printed release/backup path. If a managed update needs reverting, run `./install.sh --rollback`; this restores managed files only, not packages, services, or manual edits. If deployment is interrupted, the installer requires `./install.sh --rollback` before another operation: it restores the interrupted transaction when the prior release is still active, or finishes bookkeeping without changing files if the new release was already published. If active state matches neither side, it stops and points to the recorded state for inspection. Never remove backups or personal configs as a recovery shortcut.
+### Files and recovery
 
-For the retired migration command, see [migration notes](migration/README.md).
+Yozora copies regular files into XDG config and data directories (normally `~/.config` and `~/.local/share`), including the GTK theme, fonts and Settings entry. Symlinked destinations are refused. No entire config directory is replaced. Runtime preferences, imported wallpapers, calendar data and unrelated files remain local. Changed files are compared with the last installed hashes. Local edits survive if the release did not change that file. When both changed, you must confirm replacement or cancel. A legacy `hyprland.conf` must be backed up and removed with consent to switch to Lua. Obsolete files are removed only if unmodified. The CLI never reads release files from a checkout at runtime.
+
+The manifest and private backups live under `$XDG_STATE_HOME/yozora/installer` (default `~/.local/state/yozora/installer`). Retain backups while checking the new session. An unsuccessful user-file transaction restores prior files. After interruption rerun the downloaded installer with `install` for a fresh setup or `update --bundled` for an existing installation. Recovery stops on unexpected edits. Package, service and login-manager changes are separate and not rolled back. Do not delete old backups or linked personal configurations as a shortcut.
+
+### Building a release (maintainers only)
+
+From a clean reviewed checkout on Arch or CachyOS, for example:
+
+```sh
+python3 -B -m unittest discover -s tests
+python3 cli/build.py 1.0.0 dist/yozora
+(cd dist && sha256sum yozora > yozora.sha256)
+dist/yozora version
+dist/yozora install --dry-run
+```
+
+Publish `yozora` and `yozora.sha256` as assets of the matching stable `v1.0.0` tag. Use a new version for each release. The builder reads tracked desktop paths and materializes internal theme links as regular files. The version is supplied at build time. A release does not include the repository, tests or developer tools.

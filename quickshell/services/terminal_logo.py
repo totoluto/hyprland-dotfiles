@@ -20,6 +20,10 @@ HEADER = '{\n  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/do
 DEFAULT = '{\n    "type": "kitty",\n    "source": "~/.config/fastfetch/logo.png", // change to your distro if you want\n    "width": 20,\n    "padding": {\n      "top": 4,\n      "left": 2\n    }\n  }'
 
 
+if ROOT != Path.home()/'.config/fastfetch':
+    DEFAULT = DEFAULT.replace('"~/.config/fastfetch/logo.png"', json.dumps(str(ROOT/'logo.png')))
+
+
 def fetch(*args):
     return subprocess.check_output(['fastfetch', '--config', 'none', *args], text=True, timeout=5)
 

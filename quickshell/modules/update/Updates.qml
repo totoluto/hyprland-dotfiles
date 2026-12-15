@@ -98,7 +98,7 @@ Singleton {
 
     Process {
         id: aurProc
-        command: ["paru", "-Qua", "--color", "never"]
+        command: ["sh", "-c", "if command -v paru >/dev/null; then exec paru -Qua --color never; fi"]
 
         stdout: StdioCollector {
             id: aurOutput
@@ -117,7 +117,7 @@ Singleton {
 
         command: [
             "kitty", "-e", "bash", "-lc",
-            "paru -Syu; echo; read -rp 'Press Enter to close...'"
+            "if command -v paru >/dev/null; then paru -Syu; else sudo pacman -Syu; fi; echo; read -rp 'Press Enter to close...'"
         ]
 
         onExited: {
