@@ -70,6 +70,55 @@ def active(m):
     return not m['disabled'] and not m['mirror']
 
 
+def primary_screen(outputs, preferred):
+    screens = [m for m in outputs if active(m)]
+    if not screens:
+        return ''
+    for m in screens:
+        if m['name'] == preferred:
+            return preferred
+    eligible = [m for m in screens if size(m)[0] >= 960 and size(m)[1] >= 640]
+    candidates = eligible or screens
+    return next((m['name'] for m in candidates if not m['x'] and not m['y']), candidates[0]['name'])
+
+
+def with_workspaces(outputs, overrides):
+    return [dict(m, workspace=overrides[m['identity']]) if overrides.get(m['identity']) else m for m in outputs]
+
+
+def workspaces(outputs, primary):
+    screens = sorted(filter(active, outputs), key=lambda m: m['name'] != primary)
+    result = {}
+    for m in screens:
+        number = m.get('workspace', 0)
+        if type(number) is not int or not 0 <= number <= 10:
+            raise ValueError('Choose Auto or a workspace from 1 to 10')
+        if number in result.values():
+            raise ValueError('Choose a different default workspace for each display')
+        if number:
+            result[m['name']] = number
+    number = 1
+    for m in screens:
+        if m['name'] not in result:
+            while number in result.values():
+                number += 1
+            result[m['name']] = number
+    return result
+
+
+def start_workspaces(outputs, primary):
+    # Set the initial workspace, not a permanent binding that survives undocking.
+    assignments = workspaces(outputs, primary)
+    commands = []
+    for name in sorted(assignments, key=lambda n: n == primary):
+        if not PORT.fullmatch(name):
+            raise ValueError('Invalid connector')
+        commands.append(f'hl.dispatch(hl.dsp.focus({{monitor="{name}"}}))')
+        commands.append(f'hl.dispatch(hl.dsp.focus({{workspace={assignments[name]},on_current_monitor=true}}))')
+    if commands:
+        send(';'.join(commands))
+
+
 def validate(outputs, current, closed):
     ports = {m['name']: m for m in current}
     independent = {m['name'] for m in outputs if active(m)}
@@ -259,6 +308,7 @@ def handle(req, session, config):
     profiles = prefs.setdefault('profiles', {})
     saved = profiles.get(key(current))
     layout = restore(saved, current) if saved else dict(primary='', excluded=[], outputs=current)
+    overrides = prefs.get('workspaces', {}).get(key(current), {})
     previous = state.get('context')
     added = []
     if action == 'sync' and not tx and (previous != context or req.get('reload')):
@@ -288,6 +338,8 @@ def handle(req, session, config):
                 apply(fallback, monitors())
                 save(session, state)
                 raise
+        if previous != context:
+            start_workspaces(with_workspaces(current, overrides), primary_screen(current, layout['primary']))
         save(session, state)
     if action == 'apply':
         if tx:
@@ -296,6 +348,7 @@ def handle(req, session, config):
         validate(wanted, current, closed)
         if req['primary'] not in [m['name'] for m in wanted if active(m)]:
             raise ValueError('Select an active primary screen')
+        workspaces(wanted, req['primary'])
         token = os.urandom(12).hex()
         tx = dict(before=current, outputs=wanted, closed=closed, context=context, token=token,
                   primary=req['primary'], excluded=req['excluded'], allBars=bool(req['allBars']),
@@ -315,6 +368,11 @@ def handle(req, session, config):
     if action == 'keep':
         if not tx or tx['token'] != req['token'] or not identical(current, tx['outputs']):
             raise ValueError('Layout expired or changed')
+        chosen = {m['identity']: m['workspace'] for m in tx['outputs'] if m.get('workspace')}
+        if chosen != overrides or state.get('primary') != tx['primary'] or state.get('temporary'):
+            start_workspaces(tx['outputs'], tx['primary'])
+        overrides = chosen
+        prefs.setdefault('workspaces', {})[key(current)] = overrides
         prefs['allBars'] = tx['allBars']
         if all(active(m) for m in current):
             profiles[key(current)] = profile(current, tx['primary'], tx['excluded'])
@@ -324,7 +382,10 @@ def handle(req, session, config):
         save(session, state)
         tx = None
     options = tx or (state if state.get('context') == context and state.get('primary') else layout)
-    return dict(outputs=current, primary=options.get('primary', ''), excluded=options.get('excluded', []),
+    if tx:
+        overrides = {m['identity']: m.get('workspace', 0) for m in tx['outputs']}
+    return dict(outputs=with_workspaces(current, overrides), primary=primary_screen(current, options.get('primary')),
+                excluded=options.get('excluded', []),
                 allBars=(tx or prefs).get('allBars', False), closed=closed, added=added,
                 pending=tx['token'] if tx else '', remaining=math.ceil(tx['deadline']-time.monotonic()) if tx else 0)
 

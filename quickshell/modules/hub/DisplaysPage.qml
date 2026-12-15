@@ -194,6 +194,14 @@ ColumnLayout {
                     TokyoSpinBox { Accessible.name: "X"; from: -65535; to: 65535; editable: true; value: root.output?.x ?? 0; onValueModified: root.edit({x: value}) }
                     TokyoSpinBox { Accessible.name: "Y"; from: -65535; to: 65535; editable: true; value: root.output?.y ?? 0; onValueModified: root.edit({y: value}) }
                 }
+                TokyoText { text: "Default workspace"; font.pixelSize: 13 }
+                TokyoSelect {
+                    Layout.fillWidth: true
+                    Accessible.name: "Default workspace"
+                    model: ["Auto", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+                    currentIndex: root.output?.workspace ?? 0
+                    onActivated: i => root.edit({workspace: i})
+                }
                 TokyoText { text: "Islands"; font.pixelSize: 13 }
                 RowLayout {
                     TokyoButton { text: root.output?.name === root.primary ? "Primary" : "Set primary"; enabled: root.output?.name !== root.primary; onClicked: root.primary = root.output.name }
@@ -210,7 +218,7 @@ ColumnLayout {
                 horizontalAlignment: Text.AlignLeft
                 wrapMode: Text.Wrap
                 font.pixelSize: 12; color: Colours.text
-                text: "Islands need 960 × 640 logical pixels. Mirrored screens copy the source. Only extended layouts are restored automatically."
+                text: "Auto gives the primary screen workspace 1 unless assigned elsewhere. Islands need 960 × 640 logical pixels. Mirrored screens copy the source. Only extended layouts are restored automatically."
             }
         }
     }

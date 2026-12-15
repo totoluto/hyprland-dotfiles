@@ -47,6 +47,20 @@ class Screens(unittest.TestCase):
         self.assertEqual(layout['excluded'], ['eDP-1'])
         self.assertEqual(d.key(moved), d.key(self.outputs))
 
+    def test_default_workspaces(self):
+        self.assertEqual(d.workspaces(self.outputs, 'HDMI-A-1'), {'HDMI-A-1': 1, 'eDP-1': 2})
+        self.outputs[1]['workspace'] = 7
+        self.assertEqual(d.workspaces(self.outputs, 'HDMI-A-1'), {'HDMI-A-1': 7, 'eDP-1': 1})
+        self.outputs[0]['workspace'] = 7
+        with self.assertRaises(ValueError):
+            d.workspaces(self.outputs, 'HDMI-A-1')
+        self.outputs[0]['mirror'] = 'HDMI-A-1'
+        self.assertEqual(d.workspaces(self.outputs, 'HDMI-A-1'), {'HDMI-A-1': 7})
+        for invalid in [True, -1, '1; bad', 11]:
+            self.outputs[1]['workspace'] = invalid
+            with self.assertRaises(ValueError):
+                d.workspaces(self.outputs, 'HDMI-A-1')
+
     def test_logical_geometry(self):
         outputs = d.normalize([screen('DP-2', 'A', mode='1920x1080@239.76Hz'),
                                screen('DP-3', 'B', 1920, '1680x1050@59.95Hz'),
@@ -69,7 +83,7 @@ class Screens(unittest.TestCase):
             d.validate([dict(m, disabled=True) for m in self.outputs], self.outputs, False)
     def test_lid_cycle_and_undock_with_lid_closed(self):
         with TemporaryDirectory() as folder, patch.object(d, 'monitors') as monitors, \
-                patch.object(d, 'lid') as lid, patch.object(d, 'apply') as apply:
+                patch.object(d, 'lid') as lid, patch.object(d, 'apply') as apply, patch.object(d, 'send'):
             session = Path(folder) / 'session.json'
             config = Path(folder) / 'config.json'
             monitors.return_value = self.outputs
