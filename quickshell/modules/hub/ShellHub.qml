@@ -119,6 +119,13 @@ Scope {
         function toggle(): void { root.toggle("Apps") }
         function show(): void { root.show("Apps") }
         function hide(): void { root.hide() }
+        function screenshot(): void {
+            const index = Qt.application.screens.findIndex(s => s.name === root.focused?.name)
+            root.hide()
+            root.closeUpdates()
+            Quickshell.execDetached(index < 0 ? ["flameshot", "gui"]
+                : ["flameshot", "screen", "--number", String(index), "--edit"])
+        }
         function displays(): void { root.toggle("Displays") }
         function controls(): void { root.show("Sound") }
         function network(): void { root.show("Network") }

@@ -6,7 +6,7 @@ import shutil
 import subprocess
 
 PACKAGES = """hyprland>=0.57.2 hyprpolkitagent quickshell>=0.3.2 hyprpaper hyprlock hyprpicker bubblewrap upower
-kitty nautilus wl-clipboard brightnessctl playerctl flameshot grim slurp pipewire wireplumber
+kitty nautilus wl-clipboard brightnessctl playerctl flameshot>=15.0.0 grim slurp pipewire wireplumber
 networkmanager bluez bluez-utils xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
 qt5-wayland qt6-wayland qt6-declarative qt6-svg fontconfig ttf-dejavu noto-fonts noto-fonts-cjk
 ttf-jetbrains-mono-nerd pacman-contrib fastfetch python python-pillow python-icalendar

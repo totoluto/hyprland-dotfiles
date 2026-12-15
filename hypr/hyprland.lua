@@ -84,7 +84,7 @@ shortcut("Settings", "SUPER + I", dsp.exec_cmd("qs ipc call hub settings"))
 bind("SUPER + SHIFT + X", dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>&1; then hyprshutdown; " ..
     "else hyprctl dispatch 'hl.dsp.exit()'; fi"))
 shortcut("Pick color", "SUPER + C", dsp.exec_cmd("hyprpicker -a --format=hex"))
-shortcut("Screenshot", "SUPER + S", dsp.exec_cmd("flameshot gui"))
+shortcut("Screenshot", "SUPER + S", dsp.exec_cmd("qs ipc call hub screenshot || flameshot gui"))
 shortcut("Fullscreen", "SUPER + F", dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
 bind("SUPER + L", dsp.exec_cmd([[python3 -B "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/services/wallpaper.py" lock || exec hyprlock]]))
 bind("SUPER + SHIFT + R", dsp.exec_cmd("hyprctl reload"))
@@ -134,16 +134,4 @@ hl.window_rule({
     match = { class = "hyprland-run" },
     move = "20 monitor_h-120",
     float = true,
-})
-
-hl.window_rule({
-    name = "flameshot-multi-display-fix",
-    match = { class = "flameshot" },
-    animation = "fade",
-    rounding = 0,
-    border_size = 0,
-    fullscreen_state = "0 0",
-    float = true,
-    pin = true,
-    move = "0 0",
 })
