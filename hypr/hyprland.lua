@@ -73,18 +73,19 @@ hl.animation({ leaf = "zoomFactor", enabled = true, speed = 7, bezier = "quick" 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 local bind, dsp = hl.bind, hl.dsp
-bind("SUPER + Return", dsp.exec_cmd("kitty"))
+local shortcut = require("yozora.shortcuts")
+shortcut("Terminal", "SUPER + Return", dsp.exec_cmd("kitty"))
 bind("SUPER + SHIFT + Q", dsp.window.close())
-bind("SUPER + E", dsp.exec_cmd("nautilus"))
-bind("SUPER + V", dsp.window.float({ action = "toggle" }))
-bind("SUPER + D", dsp.exec_cmd("qs ipc call hub toggle"))
-bind("SUPER + P", dsp.exec_cmd("qs ipc call hub displays"))
-bind("SUPER + I", dsp.exec_cmd("qs ipc call hub settings"))
+shortcut("Files", "SUPER + E", dsp.exec_cmd("nautilus"))
+shortcut("Float window", "SUPER + V", dsp.window.float({ action = "toggle" }))
+shortcut("Launcher", "SUPER + D", dsp.exec_cmd("qs ipc call hub toggle"))
+shortcut("Displays", "SUPER + P", dsp.exec_cmd("qs ipc call hub displays"))
+shortcut("Settings", "SUPER + I", dsp.exec_cmd("qs ipc call hub settings"))
 bind("SUPER + SHIFT + X", dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>&1; then hyprshutdown; " ..
     "else hyprctl dispatch 'hl.dsp.exit()'; fi"))
-bind("SUPER + C", dsp.exec_cmd("hyprpicker -a --format=hex"))
-bind("SUPER + S", dsp.exec_cmd("flameshot gui"))
-bind("SUPER + F", dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
+shortcut("Pick color", "SUPER + C", dsp.exec_cmd("hyprpicker -a --format=hex"))
+shortcut("Screenshot", "SUPER + S", dsp.exec_cmd("flameshot gui"))
+shortcut("Fullscreen", "SUPER + F", dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
 bind("SUPER + L", dsp.exec_cmd("hyprlock"))
 bind("SUPER + SHIFT + R", dsp.exec_cmd("hyprctl reload"))
 

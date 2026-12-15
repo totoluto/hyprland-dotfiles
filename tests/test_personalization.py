@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from quickshell.services import wallpaper
+from quickshell.services import shortcuts, wallpaper
 
 
 class PersonalizationTests(unittest.TestCase):
@@ -18,3 +18,21 @@ class PersonalizationTests(unittest.TestCase):
                 prefs.pop('screen')
                 self.assertEqual(wallpaper.selected(prefs, 'screen'), image)
                 self.assertEqual(wallpaper.picture('../shared.png'), wallpaper.DEFAULT)
+
+    def test_failed_reload_restores_prior_preferences(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root/'shortcuts.tsv'
+            path.write_text('Files\tSUPER + X\n')
+            rows = {'Launcher': dict(default='SUPER + D')}
+            with (patch.multiple(shortcuts, ROOT=root, FILE=path),
+                  patch.object(shortcuts, 'read_binds', return_value=(rows, {'SUPER + L': ['Lock']})),
+                  patch.object(shortcuts, 'ctl', return_value='') as ctl,
+                  patch.object(shortcuts.time, 'sleep')):
+                for name, key in [('Launcher', 'SUPER + L'), ('Unknown', 'SUPER + D'), ('Launcher', 'M')]:
+                    with self.assertRaises(ValueError):
+                        shortcuts.update(name, key)
+                ctl.assert_not_called()
+                with self.assertRaisesRegex(ValueError, 'Reload failed'):
+                    shortcuts.update('Launcher', 'SUPER + G')
+                self.assertEqual(path.read_text(), 'Files\tSUPER + X\n')

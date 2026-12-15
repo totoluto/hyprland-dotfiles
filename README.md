@@ -15,6 +15,7 @@ Yozora Settings runs separately from the gear or app menu. From this checkout, p
 ### Personalization
 
 - **Settings → Wallpaper**: import PNG, JPEG or WebP with `python-pillow`. Select **All displays** to change the shared default, or pick one output and **Apply**. **Use default** clears its override. The gallery stores local PNG copies in `$XDG_CONFIG_HOME/yozora/wallpapers` (normally `~/.config/yozora/wallpapers`). Hyprpaper must be running.
+- **Settings → Shortcuts**: click an action’s keys, choose modifiers and press the final key. Use the modifier buttons rather than firing a global shortcut. Escape cancels. Changes reload Hyprland. The editor checks named bindings and stores overrides in `yozora/shortcuts.tsv`, not the Lua file. Keycode bindings and application shortcuts may still conflict. The legacy config does not support editing. To opt in a personal Lua binding, replace its `hl.bind` call, e.g. `require("yozora.shortcuts")("Editor", "SUPER + G", hl.dsp.exec_cmd("kate"))`. Use a unique action name. Do not add a second copy of an existing binding.
 
 ### Calendar and reminders
 

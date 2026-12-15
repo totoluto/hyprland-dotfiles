@@ -14,9 +14,10 @@ Window {
     width: 880; height: 610
     minimumWidth: 740; minimumHeight: 560
     property int section: 0
-    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays", "CalDAV", "Wallpaper"]
-    readonly property var headings: ["外観", "時計と音楽", "通知", "画面", "同期", "壁紙"]
+    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays", "CalDAV", "Wallpaper", "Shortcuts"]
+    readonly property var headings: ["外観", "時計と音楽", "通知", "画面", "同期", "壁紙", "操作"]
     readonly property bool wallpaperPage: query ? query.length > 2 && "wallpaper background gallery".includes(query) : section === 5
+    readonly property bool keysPage: query ? query.length > 2 && "shortcuts keyboard keybinds hotkeys".includes(query) : section === 6
     readonly property bool caldavPage: query ? query.length > 2 && "caldav owncloud accounts sync calendar tasks reminders".includes(query) : section === 4
     readonly property bool displayPage: query ? "displays screens monitor duplicate extend resolution refresh rotation scale projector".includes(query) : section === 3
     IpcHandler {
@@ -94,13 +95,14 @@ Window {
         }
         Loader {
             id: extraPage
-            active: root.displayPage || root.caldavPage || root.wallpaperPage
+            active: root.displayPage || root.caldavPage || root.wallpaperPage || root.keysPage
             visible: active
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 22
-            sourceComponent: root.wallpaperPage ? wallpaper : root.caldavPage ? dav : displays
+            sourceComponent: root.wallpaperPage ? wallpaper : root.keysPage ? keys : root.caldavPage ? dav : displays
             Component { id: wallpaper; WallpaperPage {} }
+            Component { id: keys; ShortcutsPage {} }
             Component { id: dav; CalDavPage {} }
             Component { id: displays; DisplaysPage {} }
         }
