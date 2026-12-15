@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import qs.components
-import qs.config
+import qs.services
 import qs.theme
 
 import qs.modules.hub.apps
@@ -25,22 +25,24 @@ Scope {
     property string page: ""
     property string pendingPowerAction: ""
     readonly property bool expanded: page !== ""
-    readonly property var mainScreen: {
-        const screens = Quickshell.screens
-        const preferred = screens.find(s => s.name === Settings.mainScreenName)
-        if (preferred) return preferred
-        return screens.find(s => {
-            const monitor = Hyprland.monitorFor(s)
-            return monitor && monitor.x === 0 && monitor.y === 0
-        }) || screens[0] || null
-    }
-
-    readonly property var launcherScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) || mainScreen
+    readonly property var mainScreen: Displays.primary
+    readonly property var focused: Displays.independent.find(s => s.name === Hyprland.focusedMonitor?.name)
+        || mainScreen || Displays.independent[0] || null
     property var widgetScreen: mainScreen
+    readonly property var currentBar: bars.instances.find(w => w.modelData === panel.screen)?.barItem ?? null
+    readonly property var primaryBar: bars.instances.find(w => w.modelData === mainScreen)?.barItem ?? null
+    readonly property string settingsPath: Quickshell.shellDir + "/settings.qml"
 
-    function show(name) {
-        widgetScreen = name === "Apps" ? launcherScreen : mainScreen
-        bar.closeUpdates()
+    Component.onCompleted: { Displays.shell = true; Displays.refresh() }
+    function closeUpdates(except = null) {
+        for (const win of bars.instances) if (win.modelData !== except) win.barItem.closeUpdates()
+    }
+    function show(name, screen = focused) {
+        if (!screen) { openSettings(true); return }
+        widgetScreen = screen
+        closeUpdates()
+        promptTimer.stop()
+        if (name === "Displays") Displays.refresh()
         pendingPowerAction = ""
         if (name === "Today" && page !== "Reminders") today.reset()
         page = name
@@ -59,15 +61,22 @@ Scope {
         pendingPowerAction = ""
     }
 
-    function toggle(name) {
-        if (name === "Updates" || (page === name && (name !== "Apps" || widgetScreen === launcherScreen))) hide()
-        else show(name)
+    function toggle(name, screen = focused) {
+        if (name === "Updates") { closeUpdates(screen); hide() }
+        else if (page === name && widgetScreen === screen) hide()
+        else show(name, screen)
     }
 
-    function openSettings() {
+    function openSettings(displays = false) {
         hide()
-        bar.closeUpdates()
-        Quickshell.execDetached(["qs", "--no-duplicate", "-p", Quickshell.shellDir + "/settings.qml"])
+        closeUpdates()
+        if (displays) displaySettings.running = true
+        else Quickshell.execDetached(["qs", "--no-duplicate", "-p", settingsPath])
+    }
+    Process {
+        id: displaySettings
+        command: ["qs", "-d", "--no-duplicate", "-p", root.settingsPath]
+        onExited: Quickshell.execDetached(["qs", "ipc", "-p", root.settingsPath, "call", "settings", "displays"])
     }
 
     function requestPowerAction(action) {
@@ -112,6 +121,7 @@ Scope {
         function toggle(): void { root.toggle("Apps") }
         function show(): void { root.show("Apps") }
         function hide(): void { root.hide() }
+        function displays(): void { root.toggle("Displays") }
         function controls(): void { root.show("Sound") }
         function network(): void { root.show("Network") }
         function bluetooth(): void { root.show("Bluetooth") }
@@ -131,38 +141,70 @@ Scope {
 
     NotificationPopup {
         targetScreen: root.mainScreen
-        originX: bar.originX("Notifications")
+        originX: root.primaryBar?.originX("Notifications") ?? 0
         suppressed: Appearance.quiet || root.page === "Notifications"
     }
 
+    Variants {
+        id: bars
+        model: Displays.islands
+        PanelWindow {
+            required property var modelData
+            property alias barItem: bar
+            screen: modelData
+            anchors { top: true; left: true; right: true }
+            implicitHeight: Metrics.attachedBarHeight
+            exclusiveZone: Metrics.attachedBarHeight
+            color: "transparent"
+            focusable: false
+            Bar {
+                id: bar
+                screen: modelData
+                width: parent.width
+                height: Metrics.attachedBarHeight
+                onOpenPage: name => root.toggle(name, screen)
+                onSettingsRequested: root.openSettings()
+            }
+        }
+    }
+    Connections {
+        target: Displays
+        function onConnected(connector) { promptTimer.restart() }
+        function onChanged() {
+            if (!Displays.outputs.some(m => m.name === Displays.suggested)) promptTimer.stop()
+            if (!Displays.independent.includes(root.widgetScreen)) root.widgetScreen = root.focused
+            if (!root.focused) root.hide()
+        }
+    }
+    Timer { id: promptTimer; interval: 8500 }
     PanelWindow {
         screen: root.mainScreen
-        visible: root.mainScreen !== null
-        anchors { top: true; left: true; right: true }
-        implicitHeight: Metrics.attachedBarHeight
-        exclusiveZone: Metrics.attachedBarHeight
-        color: "transparent"
+        visible: root.mainScreen !== null && promptTimer.running && !root.expanded
         focusable: false
-        Bar {
-            id: bar
-            screen: root.mainScreen
-            width: parent.width
-            height: Metrics.attachedBarHeight
-            onOpenPage: name => root.toggle(name)
-            onSettingsRequested: root.openSettings()
+        anchors { top: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        margins { top: Metrics.notificationToastTopOffset; right: 14 }
+        implicitWidth: 342; implicitHeight: 58
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent
+            radius: 16; color: Colours.surface2; border.color: Colours.blue
+            TokyoText { anchors.centerIn: parent; text: Displays.suggested + " connected · Present  Super+P"; font.pixelSize: 14 }
+            TapHandler { onTapped: root.show("Displays", root.mainScreen) }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
     }
 
     PanelWindow {
         id: panel
-        screen: root.widgetScreen || root.mainScreen
-        visible: root.mainScreen !== null
+        screen: Displays.independent.includes(root.widgetScreen) ? root.widgetScreen : root.focused
+        visible: root.focused !== null
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         Component.onCompleted: {
             if (Quickshell.env("WAYLAND_DISPLAY"))
-                panel.WlrLayershell.layer = Qt.binding(() => launcher.active || launcher.reveal.visible ? WlrLayer.Overlay : WlrLayer.Top)
+                panel.WlrLayershell.layer = Qt.binding(() => launcher.active || launcher.reveal.visible || root.page === "Displays" ? WlrLayer.Overlay : WlrLayer.Top)
         }
         focusable: root.expanded
         mask: Region { item: root.expanded ? backdrop : null }
@@ -178,7 +220,7 @@ Scope {
         MouseArea {
             id: backdrop
             anchors.fill: parent
-            anchors.topMargin: panel.screen === root.mainScreen ? bar.height : 0
+            anchors.topMargin: root.currentBar ? Metrics.attachedBarHeight : 0
             enabled: root.expanded
             onClicked: root.hide()
         }
@@ -196,14 +238,14 @@ Scope {
                 readonly property bool active: root.page === name
                 default property alias contents: content.data
                 width: Math.min(implicitWidth, parent.width - 28)
-                height: Math.min(implicitHeight, parent.height - bar.height - 24)
+                height: Math.min(implicitHeight, parent.height - Metrics.attachedBarHeight - 24)
                 x: alignRight ? parent.width - width - 14 : (parent.width - width) / 2
-                y: centered ? (parent.height - height) / 2 : bar.height + 10
+                y: centered ? (parent.height - height) / 2 : Metrics.attachedBarHeight + 10
                 property alias reveal: growth
                 data: WidgetReveal {
                     id: growth
                     open: card.active
-                    originX: card.centered ? card.width / 2 : bar.originX(card.name) - card.x
+                    originX: card.centered ? card.width / 2 : (root.currentBar?.originX(card.name) ?? (card.x + card.width / 2)) - card.x
                     originY: card.centered ? card.height / 2 : -10
                     Rectangle {
                         anchors.fill: parent
@@ -238,12 +280,12 @@ Scope {
             Widget {
                 name: "Today"; kanji: "今日"
                 implicitWidth: 710; implicitHeight: 450
-                TodayTab { id: today; anchors.fill: parent; onOpenReminders: root.show("Reminders") }
+                TodayTab { id: today; anchors.fill: parent; onOpenReminders: root.show("Reminders", root.widgetScreen) }
             }
             Widget {
                 name: "Reminders"; kanji: "予定"
                 implicitWidth: 470; implicitHeight: 440
-                Reminders { id: reminders; anchors.fill: parent; onBack: root.show("Today") }
+                Reminders { id: reminders; anchors.fill: parent; onBack: root.show("Today", root.widgetScreen) }
             }
             Widget {
                 name: "Media"; kanji: "音楽"
@@ -254,6 +296,11 @@ Scope {
                 name: "Notifications"; kanji: "通知"; alignRight: true
                 implicitWidth: 402; implicitHeight: 550
                 NotificationsTab { anchors.fill: parent; active: root.page === "Notifications" }
+            }
+            Widget {
+                name: "Displays"; kanji: "画面"; alignRight: true
+                implicitWidth: 440; implicitHeight: (Displays.pending ? 162 : Displays.available.length > 1 ? 230 : 150) + (Displays.error ? 40 : 0)
+                DisplayControls { anchors.fill: parent; onConfigure: root.openSettings(true) }
             }
             Widget {
                 name: "Performance"; kanji: "性能"; alignRight: true

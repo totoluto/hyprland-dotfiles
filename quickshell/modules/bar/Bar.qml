@@ -16,7 +16,7 @@ Item {
 
     function originX(name) {
         const button = { Today: clock, Reminders: clock, Media: track.visible ? track : clock,
-                         Notifications: bell, Performance: performanceButton, Sound: sound,
+                         Displays: displays, Notifications: bell, Performance: performanceButton, Sound: sound,
                          Bluetooth: bluetooth, Network: network, Updates: updates }[name]
         if (!button) return width / 2
         // Track layout changes after the tray and media label settle.
@@ -93,6 +93,7 @@ Item {
         contentSpacing: 8
         Tray { visible: implicitWidth > 0 && root.width > 1000 }
         Update { id: updates; originX: root.originX("Updates"); targetScreen: root.screen; onOpening: root.openPage("Updates") }
+        Action { id: displays; label: "Displays · Super+P"; text: "󰍹"; onClicked: root.openPage("Displays") }
         Action { id: performanceButton; label: "Performance"; text: "󰓅"; onClicked: root.openPage("Performance") }
         Action { id: network; label: "Network"; text: "󰤨"; onClicked: root.openPage("Network") }
         Action { id: bluetooth; label: "Bluetooth"; text: "󰂯"; onClicked: root.openPage("Bluetooth") }

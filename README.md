@@ -6,6 +6,10 @@ Yozora is a Hyprland desktop configuration for Arch Linux and CachyOS. It includ
 
 The three fixed islands group workspaces, time and playing media, and system controls. Click the clock to pick a day and add local reminders or all-day events. The bell opens notification history. Super+D opens the launcher. Escape dismisses the current widget.
 
+Press **Super+P** or click the monitor icon to duplicate, extend or use just the destination. A new screen triggers a prompt, not automatic sharing. Duplicate shows everything on the source. Choose **Keep changes** within 15 seconds or the layout rolls back.
+
+**Super+I → Displays** opens arrangement, identification, mode, rotation, scale and island placement. Drag screens to snap their edges. Islands require 960 × 640 logical pixels; this never disables a screen. Confirmed extended layouts are remembered in `$XDG_CONFIG_HOME/yozora/displays.json` (default `~/.config/yozora/displays.json`). With external screens attached, closing the lid switches to external displays first. Opening it restores the extended layout. System suspend policy is unchanged. These controls require the running Yozora shell and Lua Hyprland; add the two bindings manually if you maintain your own config.
+
 Yozora Settings runs separately from the gear or app menu. From this checkout, preview it with `qs -p quickshell/settings.qml`. Search with Ctrl+F. Preferences live in `$XDG_CONFIG_HOME/yozora/appearance.json` (default `~/.config/yozora/appearance.json`). Agenda data is local to the Quickshell instance; it does not sync or fire alarms yet.
 
 ## Install or update

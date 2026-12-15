@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Io
 import qs.components
 import qs.theme
 import qs.modules.bar
@@ -13,8 +14,13 @@ Window {
     width: 880; height: 610
     minimumWidth: 740; minimumHeight: 560
     property int section: 0
-    readonly property var categories: ["Appearance", "Clock & media", "Notifications"]
-    readonly property var headings: ["外観", "時計と音楽", "通知"]
+    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays"]
+    readonly property var headings: ["外観", "時計と音楽", "通知", "画面"]
+    readonly property bool displayPage: query ? "displays screens monitor duplicate extend resolution refresh rotation scale projector".includes(query) : section === 3
+    IpcHandler {
+        target: "settings"
+        function displays(): void { search.clear(); root.section = 3; root.show(); root.raise(); root.requestActivate() }
+    }
     readonly property var options: [
         {group: 0, key: "transparency", title: "Widget transparency", note: "0% is solid. Text stays opaque.", slider: true},
         {group: 0, key: "widgetBlur", title: "Widget blur", note: "Blur behind translucent widgets and the launcher."},
@@ -84,7 +90,16 @@ Window {
                 TokyoText { text: "東京   /   Tokyo Night"; color: Colours.blue; font.pixelSize: 13 }
             }
         }
+        Loader {
+            active: root.displayPage
+            visible: active
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.margins: 22
+            sourceComponent: DisplaysPage {}
+        }
         ColumnLayout {
+            visible: !root.displayPage
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 30

@@ -78,6 +78,8 @@ bind("SUPER + SHIFT + Q", dsp.window.close())
 bind("SUPER + E", dsp.exec_cmd("nautilus"))
 bind("SUPER + V", dsp.window.float({ action = "toggle" }))
 bind("SUPER + D", dsp.exec_cmd("qs ipc call hub toggle"))
+bind("SUPER + P", dsp.exec_cmd("qs ipc call hub displays"))
+bind("SUPER + I", dsp.exec_cmd("qs ipc call hub settings"))
 bind("SUPER + SHIFT + X", dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>&1; then hyprshutdown; " ..
     "else hyprctl dispatch 'hl.dsp.exit()'; fi"))
 bind("SUPER + C", dsp.exec_cmd("hyprpicker -a --format=hex"))
