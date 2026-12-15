@@ -12,7 +12,7 @@ packages=(hyprland lua hyprpolkitagent quickshell hyprpaper hyprlock hyprpicker 
   pipewire wireplumber networkmanager bluez bluez-utils
   xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk qt5-wayland qt6-wayland
   fontconfig ttf-dejavu noto-fonts-cjk ttf-jetbrains-mono-nerd
-  pacman-contrib fastfetch git python python-icalendar python-recurring-ical-events libsecret zenity zsh jq procps-ng sudo)
+  pacman-contrib fastfetch git python python-pillow python-icalendar python-recurring-ical-events libsecret zenity zsh jq procps-ng sudo)
 
 command_ok() { command -v "$1" >/dev/null 2>&1; }
 confirm() { local answer; read -r -p "$1 [y/N] " answer && [[ $answer == [yY] || $answer == [yY][eE][sS] ]]; }

@@ -12,6 +12,10 @@ Press **Super+P** or click the monitor icon to duplicate, extend or use just the
 
 Yozora Settings runs separately from the gear or app menu. From this checkout, preview it with `qs -p quickshell/settings.qml`. Search with Ctrl+F. Preferences live in `$XDG_CONFIG_HOME/yozora/appearance.json` (default `~/.config/yozora/appearance.json`).
 
+### Personalization
+
+- **Settings → Wallpaper**: import PNG, JPEG or WebP with `python-pillow`. Select **All displays** to change the shared default, or pick one output and **Apply**. **Use default** clears its override. The gallery stores local PNG copies in `$XDG_CONFIG_HOME/yozora/wallpapers` (normally `~/.config/yozora/wallpapers`). Hyprpaper must be running.
+
 ### Calendar and reminders
 
 Local entries stay local. The first shell launch imports the previous `agenda.json` without modifying it. Calendar state, including cached remote data, lives in `$XDG_STATE_HOME/yozora/calendar.json` (default `~/.local/state/yozora/`). It is user-private, not encrypted.

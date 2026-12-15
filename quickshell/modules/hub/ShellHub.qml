@@ -139,6 +139,21 @@ Scope {
         function hide(): void { root.hide() }
     }
 
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { restorePaper.restart() }
+    }
+    Timer {
+        id: restorePaper
+        running: true; interval: 1800
+        onTriggered: paper.running = true
+    }
+    Process {
+        id: paper
+        command: ["/usr/bin/python3", "-B", Quickshell.shellDir + "/services/wallpaper.py", "restore"]
+        stdout: StdioCollector { onStreamFinished: if (text.includes('"error"')) console.warn("Wallpaper restore failed:", text) }
+    }
+
     function openCalendar(tasks) {
         hide()
         closeUpdates()
