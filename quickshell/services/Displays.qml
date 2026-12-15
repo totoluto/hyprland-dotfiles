@@ -13,7 +13,8 @@ Singleton {
     property string error: ""
     property string suggested: ""
     property bool reloadRules: false
-    readonly property bool busy: worker.running
+    property bool busy: false
+    property var queued: null
     readonly property var outputs: state.outputs
     readonly property string pending: state.pending
     readonly property var available: outputs.filter(m => !(state.closed && m.internal))
@@ -30,15 +31,21 @@ Singleton {
     signal changed()
 
     function request(action, fields = {}) {
-        if (busy) {
+        const background = action === "sync" || action === "status"
+        if (worker.running) {
             if (action === "sync") settle.restart()
+            if (!background && !busy) {
+                busy = true
+                queued = {action, fields: Object.assign({token: pending}, fields)}
+            }
             return
         }
         if (!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) {
             error = "Display controls require Hyprland."
             return
         }
-        if (action !== "sync" && action !== "status") error = ""
+        busy = !background
+        if (busy) error = ""
         if (action === "sync" && reloadRules) {
             fields.reload = true
             reloadRules = false
@@ -105,7 +112,14 @@ Singleton {
                 if (changed) root.changed()
             }
         }
-        onExited: code => { if (code !== 0) root.error = "Display helper failed." }
+        onExited: code => {
+            if (code !== 0) root.error = "Display helper failed."
+            if (root.queued) {
+                const next = root.queued
+                root.queued = null
+                root.request(next.action, next.fields)
+            } else root.busy = false
+        }
     }
     Connections {
         target: Hyprland
