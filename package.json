@@ -1,7 +1,7 @@
 {
   "name": "yozora",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "changeset": "changeset",
     "version-release": "changeset version && npm install --package-lock-only --ignore-scripts --offline --no-audit"
