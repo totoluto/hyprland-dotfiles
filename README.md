@@ -16,6 +16,7 @@ Yozora Settings runs separately from the gear or app menu. From this checkout, p
 
 - **Settings → Wallpaper**: import PNG, JPEG or WebP with `python-pillow`. Select **All displays** to change the shared default, or pick one output and **Apply**. **Use default** clears its override. The gallery stores local PNG copies in `$XDG_CONFIG_HOME/yozora/wallpapers` (normally `~/.config/yozora/wallpapers`). Hyprpaper must be running. Super+L and the shell lock action use these preferences without changing idle or sleep policy.
 - **Settings → Shortcuts**: click an action’s keys, choose modifiers and press the final key. Use the modifier buttons rather than firing a global shortcut. Escape cancels. Changes reload Hyprland. The editor checks named bindings and stores overrides in `yozora/shortcuts.tsv`, not the Lua file. Keycode bindings and application shortcuts may still conflict. The legacy config does not support editing. To opt in a personal Lua binding, replace its `hl.bind` call, e.g. `require("yozora.shortcuts")("Editor", "SUPER + G", hl.dsp.exec_cmd("kate"))`. Use a unique action name. Do not add a second copy of an existing binding.
+- **SDDM** is separate from the installer. Preview the Qt 6 theme from this checkout with `sddm-greeter-qt6 --test-mode --theme "$PWD/sddm/yozora"`. It uses only the bundled Fuji image. Test mode does not validate authentication or launch a real desktop session.
 
 ### Calendar and reminders
 
