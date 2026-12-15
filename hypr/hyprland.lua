@@ -5,8 +5,10 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("GTK_THEME", "Tokyonight-Moon")
 
+require("yozora.autostart")
 hl.on("hyprland.start", function()
     hl.exec_cmd("quickshell --no-duplicate")
+    hl.exec_cmd([[python3 -B "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/services/autostart.py" start]])
     -- Import first: both packaged services require WAYLAND_DISPLAY in the user manager.
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE && " ..
         "systemctl --user start hyprpaper.service hyprpolkitagent.service")

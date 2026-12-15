@@ -14,8 +14,9 @@ Window {
     width: 880; height: 610
     minimumWidth: 740; minimumHeight: 560
     property int section: 0
-    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays", "CalDAV", "Wallpaper", "Shortcuts", "Terminal"]
-    readonly property var headings: ["外観", "時計と音楽", "通知", "画面", "同期", "壁紙", "操作", "端末"]
+    readonly property var categories: ["Appearance", "Clock & media", "Notifications", "Displays", "CalDAV", "Wallpaper", "Shortcuts", "Terminal", "Autostart"]
+    readonly property var headings: ["外観", "時計と音楽", "通知", "画面", "同期", "壁紙", "操作", "端末", "自動起動"]
+    readonly property bool autostartPage: query ? query.length > 2 && "autostart auto start startup login apps applications scripts commands workspace".includes(query) : section === 8
     readonly property bool terminalPage: query ? query.length > 2 && "terminal kitty fastfetch logo ascii".includes(query) : section === 7
     readonly property bool wallpaperPage: query ? query.length > 2 && "wallpaper background gallery".includes(query) : section === 5
     readonly property bool keysPage: query ? query.length > 2 && "shortcuts keyboard keybinds hotkeys".includes(query) : section === 6
@@ -73,7 +74,7 @@ Window {
                         required property int index
                         required property string modelData
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(44, (root.height - 248) / 8)
+                        Layout.preferredHeight: Math.min(44, (root.height - 248) / root.categories.length)
                         text: modelData
                         leftPadding: 12
                         onClicked: { search.clear(); root.section = index }
@@ -96,12 +97,13 @@ Window {
         }
         Loader {
             id: extraPage
-            active: root.displayPage || root.caldavPage || root.wallpaperPage || root.keysPage || root.terminalPage
+            active: root.autostartPage || root.displayPage || root.caldavPage || root.wallpaperPage || root.keysPage || root.terminalPage
             visible: active
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 22
-            sourceComponent: root.terminalPage ? terminal : root.wallpaperPage ? wallpaper : root.keysPage ? keys : root.caldavPage ? dav : displays
+            sourceComponent: root.autostartPage ? autostart : root.terminalPage ? terminal : root.wallpaperPage ? wallpaper : root.keysPage ? keys : root.caldavPage ? dav : displays
+            Component { id: autostart; AutostartPage {} }
             Component { id: terminal; TerminalPage {} }
             Component { id: wallpaper; WallpaperPage {} }
             Component { id: keys; ShortcutsPage {} }
