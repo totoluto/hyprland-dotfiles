@@ -10,10 +10,10 @@ import time
 
 if __package__:
     from .image_import import import_image
-    from .displays import monitors, active, run, save
+    from .displays import monitors, active, primary_screen, read, run, save, session_dir
 else:
     from image_import import import_image
-    from displays import monitors, active, run, save
+    from displays import monitors, active, primary_screen, read, run, save, session_dir
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')
 ROOT = CONFIG / 'yozora'
@@ -97,20 +97,24 @@ def handle(action, target='default', value=''):
 def lock():
     args = ['hyprlock']
     try:
-        prefs = json.loads(PREFS.read_text())
+        prefs = read(PREFS)
+        screens = monitors()
+        state = read(session_dir()/'yozora-displays.json')
+        primary = primary_screen(screens, (state.get('pending') or state).get('primary'))
         template = (CONFIG/'hypr/hyprlock.conf').read_text()
         start = template.index('background {')
         end = template.index('}', start) + 1
         backgrounds = []
-        for m in monitors():
+        for m in screens:
             if active(m):
                 image = selected(prefs, m['identity'])
                 backgrounds.append(template[start:end].replace('monitor =', 'monitor = ' + m['name'])
                                    .replace('~/.config/hypr/images/wallpaper.png', str(DEFAULT))
                                    .replace(str(DEFAULT), str(image)))
-        if backgrounds and prefs and '# Yozora lock' in template:
+        if backgrounds and primary and '# Yozora lock' in template:
+            widgets = template[end:].replace('monitor =\n', f'monitor = {primary}\n')
             with tempfile.NamedTemporaryFile(mode='w', dir=os.environ['XDG_RUNTIME_DIR'], delete=False) as file:
-                file.write(template[:start] + '\n'.join(backgrounds) + template[end:])
+                file.write(template[:start] + '\n'.join(backgrounds) + widgets)
             config = Path(os.environ['XDG_RUNTIME_DIR'])/'yozora-lock.conf'
             os.replace(file.name, config)
             args.extend(['-c', str(config)])

@@ -9,7 +9,7 @@ Rectangle {
     property bool waiting: false
     property bool failed: false
     property string confirm: ""
-    Timer { running: true; repeat: true; interval: 1000; onTriggered: root.now = new Date() }
+    Timer { running: primaryScreen; repeat: true; interval: 1000; onTriggered: root.now = new Date() }
     Timer { id: cancelPower; interval: 4000; onTriggered: root.confirm = "" }
     Image { anchors.fill: parent; source: "fuji.jpg"; fillMode: Image.PreserveAspectCrop; clip: true }
     Rectangle {
@@ -21,13 +21,14 @@ Rectangle {
         }
     }
     function login() {
-        if (waiting || !user.editText.trim() || sessions.currentIndex < 0) return
+        if (!primaryScreen || waiting || !user.editText.trim() || sessions.currentIndex < 0) return
         failed = false
         waiting = true
         sddm.login(user.editText.trim(), password.text, sessions.currentIndex)
         password.clear()
     }
     Connections {
+        enabled: primaryScreen
         target: sddm
         function onLoginFailed() {
             root.waiting = false
@@ -66,6 +67,7 @@ Rectangle {
         }
     }
     Column {
+        visible: primaryScreen
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -height / 2 - 10
@@ -80,6 +82,7 @@ Rectangle {
     }
     Column {
         id: form
+        visible: primaryScreen
         width: Math.min(292, root.width - 32); spacing: 10
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height / 2 + 6
@@ -113,6 +116,7 @@ Rectangle {
         }
     }
     RowLayout {
+        visible: primaryScreen
         anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: 18 }
         spacing: 8
         Picker { id: sessions; Layout.preferredWidth: Math.min(330, root.width * 0.48); model: sessionModel; currentIndex: Math.max(0, sessionModel.lastIndex); Accessible.name: "Desktop session" }
@@ -132,6 +136,7 @@ Rectangle {
         }
     }
     Component.onCompleted: {
+        if (!primaryScreen) return
         if (!user.editText && userModel.lastUser) user.editText = userModel.lastUser
         if (user.editText) password.forceActiveFocus()
         else user.forceActiveFocus()

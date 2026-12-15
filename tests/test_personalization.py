@@ -7,6 +7,23 @@ from quickshell.services import shortcuts, wallpaper
 
 
 class PersonalizationTests(unittest.TestCase):
+    def test_lock_without_wallpaper_preferences(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            session = root/'hypr/test/yozora-displays.json'
+            wallpaper.save(session, {'primary': 'DP-2'})
+            screens = [dict(name=name, identity=name, disabled=False, mirror='') for name in ('DP-1', 'DP-2')]
+            with (patch.multiple(wallpaper, CONFIG=Path(__file__).parents[1], PREFS=root/'missing.json'),
+                  patch.dict(wallpaper.os.environ, XDG_RUNTIME_DIR=folder, HYPRLAND_INSTANCE_SIGNATURE='test'),
+                  patch.object(wallpaper, 'monitors', return_value=screens), patch.object(wallpaper.os, 'execvp') as run):
+                wallpaper.lock()
+            config = root/'yozora-lock.conf'
+            run.assert_called_once_with('hyprlock', ['hyprlock', '-c', str(config)])
+            backgrounds, widgets = config.read_text().split('label {', 1)
+            self.assertIn('monitor = DP-1', backgrounds)
+            self.assertIn('monitor = DP-2', backgrounds)
+            self.assertEqual(set(line.strip() for line in widgets.splitlines() if 'monitor =' in line), {'monitor = DP-2'})
+
     def test_missing_override_and_reset(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

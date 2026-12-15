@@ -390,10 +390,14 @@ def handle(req, session, config):
                 pending=tx['token'] if tx else '', remaining=math.ceil(tx['deadline']-time.monotonic()) if tx else 0)
 
 
+def session_dir():
+    return Path(os.environ['XDG_RUNTIME_DIR']) / 'hypr' / os.environ['HYPRLAND_INSTANCE_SIGNATURE']
+
+
 def main():
     os.umask(0o077)
     req = json.loads(sys.argv[1])
-    base = Path(os.environ['XDG_RUNTIME_DIR']) / 'hypr' / os.environ['HYPRLAND_INSTANCE_SIGNATURE']
+    base = session_dir()
     config = Path(os.getenv('XDG_CONFIG_HOME') or Path.home()/'.config') / 'yozora/displays.json'
     guard_limit = time.monotonic() + TIMEOUT + 15
     while True:
