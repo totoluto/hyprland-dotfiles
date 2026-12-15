@@ -203,10 +203,14 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         Component.onCompleted: {
-            if (Quickshell.env("WAYLAND_DISPLAY"))
-                panel.WlrLayershell.layer = Qt.binding(() => launcher.active || launcher.reveal.visible || root.page === "Displays" ? WlrLayer.Overlay : WlrLayer.Top)
+            if (!Quickshell.env("WAYLAND_DISPLAY")) {
+                panel.focusable = Qt.binding(() => root.expanded)
+                return
+            }
+            panel.WlrLayershell.layer = Qt.binding(() => launcher.active || launcher.reveal.visible || root.page === "Displays" ? WlrLayer.Overlay : WlrLayer.Top)
+            panel.WlrLayershell.keyboardFocus = Qt.binding(() => launcher.active ? WlrKeyboardFocus.Exclusive
+                : root.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
         }
-        focusable: root.expanded
         mask: Region { item: root.expanded ? backdrop : null }
         BackgroundEffect.blurRegion: Region { item: Appearance.blurActive ? cards.current?.reveal ?? null : null; radius: 22 }
         Shortcut {
