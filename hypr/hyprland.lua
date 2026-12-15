@@ -86,7 +86,7 @@ bind("SUPER + SHIFT + X", dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>
 shortcut("Pick color", "SUPER + C", dsp.exec_cmd("hyprpicker -a --format=hex"))
 shortcut("Screenshot", "SUPER + S", dsp.exec_cmd("flameshot gui"))
 shortcut("Fullscreen", "SUPER + F", dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
-bind("SUPER + L", dsp.exec_cmd("hyprlock"))
+bind("SUPER + L", dsp.exec_cmd([[python3 -B "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/services/wallpaper.py" lock || exec hyprlock]]))
 bind("SUPER + SHIFT + R", dsp.exec_cmd("hyprctl reload"))
 
 for _, direction in ipairs({ "left", "right", "up", "down" }) do

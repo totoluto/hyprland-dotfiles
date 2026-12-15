@@ -82,9 +82,8 @@ Scope {
         if (action === "lock") {
             root.hide()
 
-            Quickshell.execDetached([
-                "hyprlock"
-            ])
+            Quickshell.execDetached(["sh", "-c", 'python3 -B "$1" lock || exec hyprlock',
+                "yozora-lock", Quickshell.shellDir + "/services/wallpaper.py"])
 
             return
         }
