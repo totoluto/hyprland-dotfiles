@@ -1,0 +1,86 @@
+name: Yozora releases
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.action != 'closed' || (github.event.pull_request.merged && github.head_ref == 'changeset-release/master' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test desktop and installer
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tests"
+          source "$RUNNER_TEMP/tests/bin/activate"
+          pip install icalendar==7.3.3 recurring-ical-events==3.10.3 Pillow
+          python -B -m unittest discover -s tests -v
+      - name: Build and verify the standalone executable
+        run: |
+          version=$(jq -er .version package.json)
+          python3 cli/build.py "$version" dist/yozora
+          test "$(dist/yozora version)" = "Yozora $version"
+          python3 -m zipfile -t dist/yozora
+
+  version:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-24.04
+    concurrency: yozora-version-pr
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          version-script: npm run version-release
+          pr-title: Release Yozora
+          commit-message: version Yozora and update the changelog
+          create-github-releases: false
+          push-git-tags: false
+
+  publish:
+    if: github.event.action == 'closed' && github.event.pull_request.merged && github.head_ref == 'changeset-release/master' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build release and extract its changelog
+        run: |
+          version=$(jq -er .version package.json)
+          python3 cli/build.py "$version" dist/yozora
+          cd dist
+          test "$(./yozora version)" = "Yozora $version"
+          sha256sum yozora > yozora.sha256
+          sha256sum -c yozora.sha256
+          awk -v heading="## $version" '/^## / { if (found) exit; found = ($0 == heading); next } found' ../CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
+      - name: Publish at the tested merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er .version package.json)
+          gh release create "v$version" dist/yozora dist/yozora.sha256 \
+            --target "$GITHUB_SHA" --title "Yozora $version" --notes-file dist/notes.md
+          gh release view "v$version" --json assets --jq '.assets[].name' | sort | diff - <(printf 'yozora\nyozora.sha256\n')

@@ -71,7 +71,15 @@ Yozora copies regular files into XDG config and data directories (normally `~/.c
 
 The manifest and private backups live under `$XDG_STATE_HOME/yozora/installer` (default `~/.local/state/yozora/installer`). Retain backups while checking the new session. An unsuccessful user-file transaction restores prior files. After interruption rerun the downloaded installer with `install` for a fresh setup or `update --bundled` for an existing installation. Recovery stops on unexpected edits. Package, service and login-manager changes are separate and not rolled back. Do not delete old backups or linked personal configurations as a shortcut.
 
-### Building a release (maintainers only)
+### Releasing Yozora
+
+For user-facing changes, run `npm ci --ignore-scripts` with Node 24 and `npm run changeset`. Choose a patch, minor or major bump and write a user-facing summary. Commit the generated `.changeset/*.md` alongside the change. Node is for maintainers only; nothing is published to npm.
+
+After checks pass on `master`, Actions opens or updates **Release Yozora** from `changeset-release/master`. Review the version, lockfile and changelog before merging. Only merging that branch into `master` triggers the release job. It tests the merged commit, builds the executable, verifies its checksum and publishes `yozora` and `yozora.sha256` on the matching `vX.Y.Z` GitHub release. Do not tag manually. The repository must allow Actions to create pull requests.
+
+Ubuntu CI skips the full Arch installation test. Before merging, run the suite with Hyprland and bubblewrap on Arch or CachyOS.
+
+### Building a local candidate
 
 From a clean reviewed checkout on Arch or CachyOS, for example:
 
@@ -83,4 +91,4 @@ dist/yozora version
 dist/yozora install --dry-run
 ```
 
-Publish `yozora` and `yozora.sha256` as assets of the matching stable `v1.0.0` tag. Use a new version for each release. The builder reads tracked desktop paths and materializes internal theme links as regular files. The version is supplied at build time. A release does not include the repository, tests or developer tools.
+The builder reads tracked desktop paths and materializes internal theme links as regular files. The version is supplied at build time. A release does not include the repository, tests or developer tools.

@@ -35,6 +35,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, (result.stdout[-600:], result.stderr[-800:]))
         return result.stdout + result.stderr
 
+    @unittest.skipUnless(Path('/usr/bin/Hyprland').exists(), 'requires Arch with Hyprland and bubblewrap')
     def test_standalone_install_then_local_update(self):
         one, two = self.root/'one', self.root/'two'
         build.build('1.0.0', one)
