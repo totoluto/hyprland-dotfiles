@@ -77,6 +77,8 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: Hyprland.dispatch("workspace " + root.workspaceId)
+        onClicked: Hyprland.dispatch(Hyprland.usingLua
+            ? `hl.dsp.focus({workspace = ${root.workspaceId}})`
+            : "workspace " + root.workspaceId)
     }
 }
