@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Yozora — Mount Fuji under the night sky</title>
+  <circle cx="64" cy="64" r="62" fill="#1a1b26"/>
+  <circle cx="84" cy="45" r="20" fill="#f7768e"/>
+  <path fill="#7dcfff" d="M39 24q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8Z"/>
+  <circle cx="57" cy="21" r="1.6" fill="#c0caf5"/>
+  <path fill="#7aa2f7" d="M11 87Q38 72 56 43h16q18 29 45 44Z"/>
+  <path fill="#565f89" d="M72 43q18 29 45 44H51Z"/>
+  <path fill="#e0e6ff" d="M56 43h16q7 11 15 20l-16-7-7 12-5-11-18 6q8-9 15-20Z"/>
+  <path stroke="#7dcfff" stroke-width="4" stroke-linecap="round" d="M31 96h66m-50 9h34"/>
+</svg>
